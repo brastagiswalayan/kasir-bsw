@@ -975,7 +975,7 @@
       const cashlessMurni = rec ? Number(rec.cashless) || 0 : 0;
       const transferBri = rec ? Number(rec.transferBri) || 0 : 0;
 
-      // QRIS/Cashless ditambah Transfer ke Kas BRI
+      // Cashless = QRIS + Debit + Kredit + Transfer
       const cashlessTotal = cashlessMurni + transferBri;
 
       const labaBersihOlsera = getOlseraValue(tgl);
@@ -985,9 +985,12 @@
       const cash = isOlseraLessThanCashless ? 0 : (labaBersihOlsera - cashlessTotal);
       const kelebihanLabaBersih = isOlseraLessThanCashless ? (cashlessTotal - labaBersihOlsera) : 0;
 
+      // Total Laba Kotor:
+      // - Jika Olsera >= Cashless: Total - Laba Bersih Olsera
+      // - Jika Olsera < Cashless:  Total - Laba Bersih Olsera - Kelebihan (sama dengan Total - Cashless)
       const totalLabaKotor = isOlseraLessThanCashless
-        ? (total - kelebihanLabaBersih)
-        : (total - cash);
+        ? (total - labaBersihOlsera - kelebihanLabaBersih)
+        : (total - labaBersihOlsera);
 
       const elKas = document.getElementById('ownerValKasPenjualan');
       const elPeng = document.getElementById('ownerValPengeluaran');
