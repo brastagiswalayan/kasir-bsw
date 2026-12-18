@@ -178,7 +178,7 @@
           </div>
         </div>
 
-        <!-- Debit Card & Credit Card (Kolom Nominal Awal | Bank | Hasil +1% ke Sheet) -->
+        <!-- Debit Card & Credit Card -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
             <div class="flex items-center justify-between mb-1">
@@ -321,39 +321,30 @@
       </div>
     </section>
 
-    <!-- TAB 3: RINCIAN KE OWNER -->
+    <!-- TAB 3: RINCIAN KE OWNER (MEMANJANG KE BAWAH) -->
     <section id="tabOwner" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
             <h2 class="text-lg font-bold text-slate-800">Rincian ke Owner (Gabungan 2 Kasir)</h2>
-            <p class="text-xs text-slate-500">Otomatis terisi &amp; terhitung dari tab <span class="font-semibold">RINCIAN_OWNER</span> di Google Sheets.</p>
+            <p class="text-xs text-slate-500">
+              Tampilan vertikal untuk tanggal <span id="ownerActiveDateLabel" class="font-bold text-slate-800">-</span>.
+              Isi <span class="font-bold text-blue-700">Laba Bersih Olsera</span> secara manual.
+            </p>
           </div>
-          <button type="button" onclick="refreshAllData()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition self-start sm:self-auto">
-            Muat Ulang Data
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="clearOwnerOlseraForDate()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              Kosongkan Olsera
+            </button>
+            <button type="button" onclick="refreshAllData()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">
+              Muat Ulang Data
+            </button>
+          </div>
         </div>
 
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-xs md:text-sm border-collapse">
-            <thead>
-              <tr class="bg-slate-800 text-white">
-                <th class="p-2.5 border border-slate-700 text-left whitespace-nowrap">Tanggal</th>
-                <th class="p-2.5 border border-slate-700 text-right whitespace-nowrap">Kas Penjualan Kasir</th>
-                <th class="p-2.5 border border-slate-700 text-right whitespace-nowrap">Pengeluaran Harian</th>
-                <th class="p-2.5 border border-slate-700 text-right whitespace-nowrap">Laba Bersih</th>
-                <th class="p-2.5 border border-slate-700 text-right whitespace-nowrap">Cashless (QRIS+Debit+Kredit)</th>
-                <th class="p-2.5 border border-slate-700 text-right whitespace-nowrap">Transfer ke Kas BRI</th>
-                <th class="p-2.5 border border-slate-700 text-right whitespace-nowrap">Cash</th>
-                <th class="p-2.5 border border-slate-700 text-right whitespace-nowrap">Total</th>
-                <th class="p-2.5 border border-slate-700 text-right whitespace-nowrap">Total Laba Kotor</th>
-              </tr>
-            </thead>
-            <tbody id="ownerTableBody">
-              <tr>
-                <td colspan="9" class="p-6 text-center text-slate-400">Memuat data dari Google Sheets...</td>
-              </tr>
-            </tbody>
+        <div class="overflow-hidden rounded-xl border border-slate-200">
+          <table class="w-full text-sm border-collapse">
+            <tbody id="ownerVerticalBody"></tbody>
           </table>
         </div>
       </div>
@@ -385,8 +376,9 @@
 
   <script>
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyWIKOkpixoCsph6hdBj1re_WqN6hUzD9-ZGxIkBEvjAqDGAQk5ICFKVw4wgcHsEViL/exec';
-    const BANK_OPTIONS = ['BRI', 'BCA', 'Mandiri', 'BNI', 'CITI', 'BSI', 'Lainnya'];
+    const BANK_OPTIONS = ['BRI', 'BCA', 'Mandiri', 'BNI', 'BSI', 'Lainnya'];
     const CHECK_STORAGE_KEY = 'BSW_REVIEW_CHECKS_V1';
+    const OLSERA_STORAGE_KEY = 'BSW_OLSERA_NET_V1';
     const KASIR_PINS = { Riska: '2015', Risna: '3677' };
 
     let unlockedKasir = { Riska: false, Risna: false };
@@ -557,6 +549,48 @@
       delete map[tgl];
       localStorage.setItem(CHECK_STORAGE_KEY, JSON.stringify(map));
       renderReviewTab();
+    }
+
+    function getOlseraMap() {
+      try {
+        return JSON.parse(localStorage.getItem(OLSERA_STORAGE_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function getOlseraValue(tgl) {
+      const map = getOlseraMap();
+      if (Object.prototype.hasOwnProperty.call(map, tgl)) {
+        return Number(map[tgl] || 0);
+      }
+      const rec = ownerRecords.find(r => r.tanggal === tgl);
+      if (rec && rec.labaBersihOlsera !== '' && rec.labaBersihOlsera !== undefined) {
+        return Number(rec.labaBersihOlsera) || 0;
+      }
+      return 0;
+    }
+
+    function handleOlseraInput(el) {
+      const tgl = document.getElementById('tanggalInput').value;
+      const raw = parseMoney(el.value);
+      el.value = raw ? formatComma(raw) : '';
+
+      const map = getOlseraMap();
+      if (raw > 0) map[tgl] = raw;
+      else map[tgl] = 0;
+      localStorage.setItem(OLSERA_STORAGE_KEY, JSON.stringify(map));
+
+      renderOwnerTable();
+    }
+
+    function clearOwnerOlseraForDate() {
+      const tgl = document.getElementById('tanggalInput').value;
+      if (!tgl) return;
+      const map = getOlseraMap();
+      delete map[tgl];
+      localStorage.setItem(OLSERA_STORAGE_KEY, JSON.stringify(map));
+      renderOwnerTable();
     }
 
     function initDynamicInputs() {
@@ -783,6 +817,9 @@
       if (!document.getElementById('tabReview').classList.contains('hidden')) {
         renderReviewTab();
       }
+      if (!document.getElementById('tabOwner').classList.contains('hidden')) {
+        renderOwnerTable();
+      }
     }
 
     function buildReviewItems(tgl) {
@@ -931,6 +968,53 @@
       }).join('');
     }
 
+    function renderOwnerTable() {
+      const tgl = document.getElementById('tanggalInput').value;
+      document.getElementById('ownerActiveDateLabel').textContent = tgl || '-';
+
+      const rec = ownerRecords.find(r => r.tanggal === tgl);
+      const kasPenjualan = rec ? Number(rec.kasPenjualan) || 0 : 0;
+      const pengeluaran = rec ? Number(rec.pengeluaran) || 0 : 0;
+      const cashless = rec ? Number(rec.cashless) || 0 : 0;
+      const transferBri = rec ? Number(rec.transferBri) || 0 : 0;
+
+      const labaBersihOlsera = getOlseraValue(tgl);
+      const total = kasPenjualan - pengeluaran;
+
+      const cash = cashless < labaBersihOlsera ? (labaBersihOlsera - cashless) : 0;
+      const kelebihanLabaBersih = cashless > labaBersihOlsera ? (cashless - labaBersihOlsera) : 0;
+
+      const labaKotorBase = total - cashless;
+      const totalLabaKotor = cashless > labaBersihOlsera
+        ? (labaKotorBase - kelebihanLabaBersih)
+        : labaKotorBase;
+
+      const rows = [
+        { label: 'Kas Penjualan Kasir', value: formatComma(kasPenjualan), cls: 'text-slate-900 font-semibold', isInput: false },
+        { label: 'Pengeluaran Harian', value: formatComma(pengeluaran), cls: 'text-rose-600 font-semibold', isInput: false },
+        { label: 'Laba Bersih Olsera', value: labaBersihOlsera ? formatComma(labaBersihOlsera) : '', cls: 'text-blue-800 font-bold', isInput: true },
+        { label: 'Total', value: formatComma(total), cls: 'text-slate-950 font-extrabold bg-slate-50', isInput: false },
+        { label: 'Cashless (QRIS + Debit + Kredit)', value: formatComma(cashless), cls: 'text-blue-700 font-semibold', isInput: false },
+        { label: 'Transfer ke Kas BRI', value: formatComma(transferBri), cls: 'text-teal-700 font-semibold', isInput: false },
+        { label: 'Cash', value: formatComma(cash), cls: 'text-emerald-700 font-bold', isInput: false },
+        { label: 'Kelebihan Laba Bersih (Trf ke Owner)', value: formatComma(kelebihanLabaBersih), cls: 'text-amber-700 font-bold', isInput: false },
+        { label: 'Total Laba Kotor', value: formatComma(totalLabaKotor), cls: 'text-indigo-700 font-extrabold bg-indigo-50/70', isInput: false }
+      ];
+
+      const tbody = document.getElementById('ownerVerticalBody');
+      tbody.innerHTML = rows.map(r => `
+        <tr class="border-b border-slate-200 last:border-b-0">
+          <th class="w-1/2 md:w-2/5 text-left p-3.5 bg-slate-800 text-white font-semibold">${r.label}</th>
+          <td class="p-2.5 text-right ${r.cls}">
+            ${r.isInput
+              ? `<input type="text" inputmode="numeric" value="${r.value}" oninput="handleOlseraInput(this)" placeholder="Input manual..." class="w-full max-w-xs ml-auto block bg-white border-2 border-blue-400 rounded-lg px-3 py-1.5 text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />`
+              : `<span class="px-1">${r.value}</span>`
+            }
+          </td>
+        </tr>
+      `).join('');
+    }
+
     function fetchJsonp(url) {
       return new Promise((resolve, reject) => {
         const cbName = 'bswCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
@@ -1025,34 +1109,6 @@
         recalcForm();
         renderOwnerTable();
       }
-    }
-
-    function renderOwnerTable() {
-      const tbody = document.getElementById('ownerTableBody');
-      if (!ownerRecords.length) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="9" class="p-6 text-center text-slate-400">
-              Belum ada data rekapan di tab <span class="font-semibold">RINCIAN_OWNER</span>.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      tbody.innerHTML = ownerRecords.map(r => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-2.5 border border-slate-200 font-semibold whitespace-nowrap">${r.tanggal}</td>
-          <td class="p-2.5 border border-slate-200 text-right whitespace-nowrap">${formatComma(r.kasPenjualan)}</td>
-          <td class="p-2.5 border border-slate-200 text-right text-rose-600 whitespace-nowrap">${formatComma(r.pengeluaran)}</td>
-          <td class="p-2.5 border border-slate-200 text-right font-semibold whitespace-nowrap">${formatComma(r.labaBersih)}</td>
-          <td class="p-2.5 border border-slate-200 text-right text-blue-700 whitespace-nowrap">${formatComma(r.cashless)}</td>
-          <td class="p-2.5 border border-slate-200 text-right text-teal-700 whitespace-nowrap">${formatComma(r.transferBri)}</td>
-          <td class="p-2.5 border border-slate-200 text-right whitespace-nowrap">${formatComma(r.cash)}</td>
-          <td class="p-2.5 border border-slate-200 text-right font-bold whitespace-nowrap">${formatComma(r.total)}</td>
-          <td class="p-2.5 border border-slate-200 text-right font-extrabold text-indigo-700 whitespace-nowrap">${formatComma(r.totalLabaKotor)}</td>
-        </tr>
-      `).join('');
     }
 
     // Inisialisasi awal
