@@ -48,7 +48,12 @@
     <section id="tabKasir" class="space-y-4">
       <!-- Sub-Tab Kasir -->
       <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-        <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Pilih Kasir:</span>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Pilih Kasir (PIN Aktif):</span>
+          <button type="button" onclick="lockKasirSession()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600">
+            Kunci PIN
+          </button>
+        </div>
         <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
           <button id="subKasirRiska" type="button" onclick="selectKasir('Riska')" class="px-4 py-2 rounded-lg text-xs md:text-sm font-bold bg-blue-700 text-white shadow transition flex items-center gap-2">
             <span>Kasir 1: Riska</span>
@@ -99,27 +104,29 @@
           </div>
         </div>
 
-        <!-- QRIS (< 100rb dan >= 100rb, masing-masing 20 baris) -->
+        <!-- QRIS (< 100.000: 30 kolom max 99,000 | >= 100.000: 20 kolom min 100,000) -->
         <div class="space-y-3">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
-              <div class="flex items-center justify-between mb-2.5">
-                <h3 class="text-sm font-bold text-slate-800">QRIS di Bawah Rp 100.000 (20 Baris)</h3>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <h3 class="text-sm font-bold text-slate-800">QRIS di Bawah Rp 100.000 (30 Kolom)</h3>
                 <span class="text-xs font-extrabold bg-blue-100 text-blue-800 px-2.5 py-1 rounded-lg">
                   Subtotal: <span id="subQrisUnder">0</span>
                 </span>
               </div>
-              <div id="qrisUnderGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2"></div>
+              <p class="text-[11px] text-slate-500 mb-2.5">Batas maksimal input: <span class="font-bold text-blue-700">99,000</span></p>
+              <div id="qrisUnderGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
             </div>
 
             <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
-              <div class="flex items-center justify-between mb-2.5">
-                <h3 class="text-sm font-bold text-slate-800">QRIS di Atas Rp 100.000 (20 Baris)</h3>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <h3 class="text-sm font-bold text-slate-800">QRIS di Atas Rp 100.000 (20 Kolom)</h3>
                 <span class="text-xs font-extrabold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-lg">
                   Subtotal: <span id="subQrisOver">0</span>
                 </span>
               </div>
-              <div id="qrisOverGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2"></div>
+              <p class="text-[11px] text-slate-500 mb-2.5">Batas minimal input: <span class="font-bold text-indigo-700">100,000</span></p>
+              <div id="qrisOverGrid" class="grid grid-cols-2 sm:grid-cols-2 gap-2"></div>
             </div>
           </div>
 
@@ -132,23 +139,25 @@
         <!-- Debit Card & Credit Card -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
-            <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center justify-between mb-1">
               <h3 class="text-sm font-bold text-slate-800">Debit Card (5 Kolom + Bank)</h3>
               <span class="text-xs font-extrabold bg-cyan-100 text-cyan-800 px-2.5 py-1 rounded-lg">
                 Total Debit: <span id="totalDebitDisplay">0</span>
               </span>
             </div>
-            <div id="debitRows" class="space-y-2"></div>
+            <p class="text-[11px] text-slate-500 mb-2.5">Bank selain BRI otomatis ditambah <span class="font-bold text-cyan-800">+1%</span>.</p>
+            <div id="debitRows" class="space-y-2.5"></div>
           </div>
 
           <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
-            <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center justify-between mb-1">
               <h3 class="text-sm font-bold text-slate-800">Credit Card (5 Kolom + Bank)</h3>
               <span class="text-xs font-extrabold bg-sky-100 text-sky-800 px-2.5 py-1 rounded-lg">
                 Total Kredit: <span id="totalKreditDisplay">0</span>
               </span>
             </div>
-            <div id="kreditRows" class="space-y-2"></div>
+            <p class="text-[11px] text-slate-500 mb-2.5">Semua bank otomatis ditambah <span class="font-bold text-sky-800">+1%</span>.</p>
+            <div id="kreditRows" class="space-y-2.5"></div>
           </div>
         </div>
 
@@ -193,13 +202,13 @@
       </div>
     </section>
 
-    <!-- TAB 2: REVIEW QRIS & DEBIT/CREDIT CARD (BERURUT: QRIS DAHULU, BARU DEBIT & CREDIT) -->
+    <!-- TAB 2: REVIEW QRIS & DEBIT/CREDIT CARD -->
     <section id="tabReview" class="hidden space-y-4">
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 class="text-lg font-bold text-slate-800">Review QRIS &amp; Debit/Credit Card</h2>
-            <p class="text-xs text-slate-500">Daftar diurutkan: <span class="font-bold text-slate-700">QRIS terlebih dahulu</span> (&lt;100rb &amp; &ge;100rb), baru <span class="font-bold text-slate-700">Debit &amp; Credit Card</span>.</p>
+            <p class="text-xs text-slate-500">Daftar diurutkan: <span class="font-bold text-slate-700">QRIS terlebih dahulu</span> (&lt;100rb &amp; &ge;100rb), baru <span class="font-bold text-slate-700">Debit &amp; Credit Card</span> (termasuk fee +1%).</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <select id="reviewFilterKasir" onchange="renderReviewTab()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
@@ -225,14 +234,13 @@
           </div>
         </div>
 
-        <!-- Ringkasan & Progress Cek -->
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
             <p class="text-xs font-bold text-blue-800">Total QRIS (Riska+Risna)</p>
             <p id="revTotalQris" class="text-lg font-extrabold text-blue-950">0</p>
           </div>
           <div class="p-3.5 rounded-xl bg-cyan-50 border border-cyan-200">
-            <p class="text-xs font-bold text-cyan-800">Total Debit + Kredit</p>
+            <p class="text-xs font-bold text-cyan-800">Total Debit + Kredit (+1%)</p>
             <p id="revTotalCard" class="text-lg font-extrabold text-cyan-950">0</p>
           </div>
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
@@ -248,7 +256,6 @@
           </div>
         </div>
 
-        <!-- Tabel Checklist Review -->
         <div class="overflow-x-auto rounded-xl border border-slate-200">
           <table class="w-full text-xs md:text-sm border-collapse">
             <thead>
@@ -311,15 +318,44 @@
     </section>
   </div>
 
+  <!-- Modal PIN Kasir -->
+  <div id="pinModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div>
+        <h3 class="text-lg font-bold text-slate-800">Masukkan PIN Kasir</h3>
+        <p class="text-xs text-slate-500">Akses tab input untuk <span id="pinTargetKasir" class="font-bold text-blue-700">Riska</span>.</p>
+      </div>
+      <div>
+        <input id="pinInput" type="password" inputmode="numeric" maxlength="6" onkeydown="if(event.key==='Enter') submitPinModal()" placeholder="••••"
+          class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-center text-xl tracking-[0.4em] font-bold focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        <p id="pinError" class="text-xs text-rose-600 font-semibold mt-1.5 hidden">PIN salah. Silakan coba lagi.</p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closePinModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">
+          Batal
+        </button>
+        <button type="button" onclick="submitPinModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white">
+          Buka Tab
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyWIKOkpixoCsph6hdBj1re_WqN6hUzD9-ZGxIkBEvjAqDGAQk5ICFKVw4wgcHsEViL/exec';
-    const BANK_OPTIONS = ['BRI', 'BCA', 'Mandiri', 'BNI', 'BSI', 'Lainnya'];
+    const BANK_OPTIONS = ['BRI', 'BCA', 'Mandiri', 'BNI', 'BSI', 'CITI', 'Lainnya'];
     const CHECK_STORAGE_KEY = 'BSW_REVIEW_CHECKS_V1';
+    const KASIR_PINS = {
+      Riska: '2015',
+      Risna: '3677'
+    };
 
+    let unlockedKasir = { Riska: false, Risna: false };
+    let pendingKasirTarget = null;
     let currentKasir = 'Riska';
     let kasirRecords = [];
     let ownerRecords = [];
-    let draftByKey = {}; // key: `${tanggal}__${kasir}` -> payload
+    let draftByKey = {};
 
     function hasAppsScriptBridge() {
       return typeof google !== 'undefined' && google.script && google.script.run;
@@ -338,11 +374,101 @@
       return 'Rp ' + formatComma(num);
     }
 
+    function calcCardWithFee(amount, bank, type) {
+      const amt = Number(amount) || 0;
+      if (amt <= 0) return { raw: 0, final: 0, feeApplied: false };
+      const applyFee = type === 'KREDIT' ? true : (bank !== 'BRI');
+      if (!applyFee) return { raw: amt, final: amt, feeApplied: false };
+      const finalAmt = Math.round(amt * 1.01);
+      return { raw: amt, final: finalAmt, feeApplied: true };
+    }
+
     function handleMoneyInput(el) {
       const raw = parseMoney(el.value);
       el.value = raw ? formatComma(raw) : '';
       saveCurrentFormToDraft();
       recalcForm();
+    }
+
+    function validateQrisBlur(el, mode) {
+      const raw = parseMoney(el.value);
+      if (raw <= 0) {
+        el.value = '';
+        return;
+      }
+      if (mode === 'UNDER' && raw > 99000) {
+        alert('QRIS di bawah Rp 100.000 maksimal 99,000. Nilai disesuaikan menjadi 99,000.');
+        el.value = formatComma(99000);
+      } else if (mode === 'OVER' && raw < 100000) {
+        alert('QRIS di atas Rp 100.000 minimal 100,000. Nilai disesuaikan menjadi 100,000.');
+        el.value = formatComma(100000);
+      }
+      saveCurrentFormToDraft();
+      recalcForm();
+    }
+
+    // PIN Modal
+    function requestKasirAccess(kasirName) {
+      if (unlockedKasir[kasirName]) {
+        applyKasirSwitch(kasirName);
+        return;
+      }
+      pendingKasirTarget = kasirName;
+      document.getElementById('pinTargetKasir').textContent = kasirName;
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinError').classList.add('hidden');
+      const modal = document.getElementById('pinModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('pinInput').focus(), 50);
+    }
+
+    function closePinModal() {
+      pendingKasirTarget = null;
+      const modal = document.getElementById('pinModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitPinModal() {
+      const entered = String(document.getElementById('pinInput').value || '').trim();
+      if (!pendingKasirTarget) return;
+      if (entered === KASIR_PINS[pendingKasirTarget]) {
+        unlockedKasir[pendingKasirTarget] = true;
+        const target = pendingKasirTarget;
+        closePinModal();
+        applyKasirSwitch(target);
+      } else {
+        document.getElementById('pinError').classList.remove('hidden');
+      }
+    }
+
+    function lockKasirSession() {
+      unlockedKasir = { Riska: false, Risna: false };
+      alert('PIN kasir dikunci kembali.');
+    }
+
+    function applyKasirSwitch(kasirName) {
+      saveCurrentFormToDraft();
+      currentKasir = kasirName;
+      document.getElementById('activeKasirTitle').textContent = kasirName;
+      document.getElementById('netKasirLabel').textContent = kasirName;
+
+      const isRiska = kasirName === 'Riska';
+      document.getElementById('subKasirRiska').className = isRiska
+        ? 'px-4 py-2 rounded-lg text-xs md:text-sm font-bold bg-blue-700 text-white shadow transition flex items-center gap-2'
+        : 'px-4 py-2 rounded-lg text-xs md:text-sm font-bold text-slate-600 hover:bg-slate-200 transition flex items-center gap-2';
+
+      document.getElementById('subKasirRisna').className = !isRiska
+        ? 'px-4 py-2 rounded-lg text-xs md:text-sm font-bold bg-blue-700 text-white shadow transition flex items-center gap-2'
+        : 'px-4 py-2 rounded-lg text-xs md:text-sm font-bold text-slate-600 hover:bg-slate-200 transition flex items-center gap-2';
+
+      onDateChange();
+    }
+
+    function selectKasir(kasirName) {
+      if (kasirName === currentKasir && unlockedKasir[kasirName]) return;
+      requestKasirAccess(kasirName);
     }
 
     function getCheckMap() {
@@ -356,11 +482,8 @@
     function setCheckState(dateStr, itemKey, checked) {
       const map = getCheckMap();
       if (!map[dateStr]) map[dateStr] = {};
-      if (checked) {
-        map[dateStr][itemKey] = true;
-      } else {
-        delete map[dateStr][itemKey];
-      }
+      if (checked) map[dateStr][itemKey] = true;
+      else delete map[dateStr][itemKey];
       localStorage.setItem(CHECK_STORAGE_KEY, JSON.stringify(map));
       renderReviewTab();
     }
@@ -380,14 +503,19 @@
       underGrid.innerHTML = '';
       overGrid.innerHTML = '';
 
-      for (let i = 1; i <= 20; i++) {
+      for (let i = 1; i <= 30; i++) {
         underGrid.innerHTML += `
-          <input type="text" inputmode="numeric" data-qris-under="${i}" oninput="handleMoneyInput(this)"
+          <input type="text" inputmode="numeric" data-qris-under="${i}"
+            oninput="handleMoneyInput(this)" onblur="validateQrisBlur(this, 'UNDER')"
             placeholder="<100rb #${i}"
             class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-right font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
         `;
+      }
+
+      for (let i = 1; i <= 20; i++) {
         overGrid.innerHTML += `
-          <input type="text" inputmode="numeric" data-qris-over="${i}" oninput="handleMoneyInput(this)"
+          <input type="text" inputmode="numeric" data-qris-over="${i}"
+            oninput="handleMoneyInput(this)" onblur="validateQrisBlur(this, 'OVER')"
             placeholder=">=100rb #${i}"
             class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-right font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         `;
@@ -401,23 +529,29 @@
 
       for (let i = 1; i <= 5; i++) {
         debitWrap.innerHTML += `
-          <div class="flex items-center gap-2">
-            <input type="text" inputmode="numeric" data-debit-amount="${i}" oninput="handleMoneyInput(this)"
-              placeholder="Debit ${i}"
-              class="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-right font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500" />
-            <select data-debit-bank="${i}" onchange="saveCurrentFormToDraft()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500">
-              ${bankSelectHtml}
-            </select>
+          <div class="bg-white border border-slate-200 rounded-lg p-2 space-y-1">
+            <div class="flex items-center gap-2">
+              <input type="text" inputmode="numeric" data-debit-amount="${i}" oninput="handleMoneyInput(this)"
+                placeholder="Debit ${i}"
+                class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-right font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+              <select data-debit-bank="${i}" onchange="saveCurrentFormToDraft(); recalcForm();" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                ${bankSelectHtml}
+              </select>
+            </div>
+            <p id="debitFeeNote${i}" class="text-[11px] text-cyan-800 font-medium hidden"></p>
           </div>
         `;
         kreditWrap.innerHTML += `
-          <div class="flex items-center gap-2">
-            <input type="text" inputmode="numeric" data-kredit-amount="${i}" oninput="handleMoneyInput(this)"
-              placeholder="Kredit ${i}"
-              class="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-right font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
-            <select data-kredit-bank="${i}" onchange="saveCurrentFormToDraft()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
-              ${bankSelectHtml}
-            </select>
+          <div class="bg-white border border-slate-200 rounded-lg p-2 space-y-1">
+            <div class="flex items-center gap-2">
+              <input type="text" inputmode="numeric" data-kredit-amount="${i}" oninput="handleMoneyInput(this)"
+                placeholder="Kredit ${i}"
+                class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-right font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              <select data-kredit-bank="${i}" onchange="saveCurrentFormToDraft(); recalcForm();" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                ${bankSelectHtml}
+              </select>
+            </div>
+            <p id="kreditFeeNote${i}" class="text-[11px] text-sky-800 font-medium hidden"></p>
           </div>
         `;
       }
@@ -445,26 +579,11 @@
       document.getElementById('btnTabReview').className = tabName === 'review' ? activeCls : idleCls;
       document.getElementById('btnTabOwner').className = tabName === 'owner' ? activeCls : idleCls;
 
+      if (tabName === 'kasir' && !unlockedKasir[currentKasir]) {
+        requestKasirAccess(currentKasir);
+      }
       if (tabName === 'review') renderReviewTab();
       if (tabName === 'owner') renderOwnerTable();
-    }
-
-    function selectKasir(kasirName) {
-      saveCurrentFormToDraft();
-      currentKasir = kasirName;
-      document.getElementById('activeKasirTitle').textContent = kasirName;
-      document.getElementById('netKasirLabel').textContent = kasirName;
-
-      const isRiska = kasirName === 'Riska';
-      document.getElementById('subKasirRiska').className = isRiska
-        ? 'px-4 py-2 rounded-lg text-xs md:text-sm font-bold bg-blue-700 text-white shadow transition flex items-center gap-2'
-        : 'px-4 py-2 rounded-lg text-xs md:text-sm font-bold text-slate-600 hover:bg-slate-200 transition flex items-center gap-2';
-
-      document.getElementById('subKasirRisna').className = !isRiska
-        ? 'px-4 py-2 rounded-lg text-xs md:text-sm font-bold bg-blue-700 text-white shadow transition flex items-center gap-2'
-        : 'px-4 py-2 rounded-lg text-xs md:text-sm font-bold text-slate-600 hover:bg-slate-200 transition flex items-center gap-2';
-
-      onDateChange();
     }
 
     function collectPayload() {
@@ -480,22 +599,24 @@
       const totalQris = qrisUnder100 + qrisOver100;
 
       const debitArr = [];
+      let totalDebit = 0;
       for (let i = 1; i <= 5; i++) {
-        debitArr.push({
-          amount: parseMoney(document.querySelector(`[data-debit-amount="${i}"]`).value),
-          bank: document.querySelector(`[data-debit-bank="${i}"]`).value
-        });
+        const amount = parseMoney(document.querySelector(`[data-debit-amount="${i}"]`).value);
+        const bank = document.querySelector(`[data-debit-bank="${i}"]`).value;
+        const calc = calcCardWithFee(amount, bank, 'DEBIT');
+        totalDebit += calc.final;
+        debitArr.push({ amount, bank, finalAmount: calc.final, feeApplied: calc.feeApplied });
       }
-      const totalDebit = debitArr.reduce((acc, item) => acc + item.amount, 0);
 
       const kreditArr = [];
+      let totalKredit = 0;
       for (let i = 1; i <= 5; i++) {
-        kreditArr.push({
-          amount: parseMoney(document.querySelector(`[data-kredit-amount="${i}"]`).value),
-          bank: document.querySelector(`[data-kredit-bank="${i}"]`).value
-        });
+        const amount = parseMoney(document.querySelector(`[data-kredit-amount="${i}"]`).value);
+        const bank = document.querySelector(`[data-kredit-bank="${i}"]`).value;
+        const calc = calcCardWithFee(amount, bank, 'KREDIT');
+        totalKredit += calc.final;
+        kreditArr.push({ amount, bank, finalAmount: calc.final, feeApplied: calc.feeApplied });
       }
-      const totalKredit = kreditArr.reduce((acc, item) => acc + item.amount, 0);
 
       const transferArr = [...document.querySelectorAll('[data-transfer]')].map(el => parseMoney(el.value));
       const totalTransfer = transferArr.reduce((acc, v) => acc + v, 0);
@@ -539,6 +660,26 @@
       document.getElementById('totalKreditDisplay').textContent = formatComma(p.totalKredit);
       document.getElementById('totalTransferDisplay').textContent = formatComma(p.totalTransfer);
       document.getElementById('netKasirValue').textContent = formatRpComma(p.netKasir);
+
+      for (let i = 1; i <= 5; i++) {
+        const db = p.detail.debitArr[i - 1];
+        const dbNote = document.getElementById(`debitFeeNote${i}`);
+        if (db && db.feeApplied) {
+          dbNote.textContent = `${formatComma(db.amount)} + 1% = ${formatComma(db.finalAmount)}`;
+          dbNote.classList.remove('hidden');
+        } else {
+          dbNote.classList.add('hidden');
+        }
+
+        const kr = p.detail.kreditArr[i - 1];
+        const krNote = document.getElementById(`kreditFeeNote${i}`);
+        if (kr && kr.feeApplied) {
+          krNote.textContent = `${formatComma(kr.amount)} + 1% = ${formatComma(kr.finalAmount)}`;
+          krNote.classList.remove('hidden');
+        } else {
+          krNote.classList.add('hidden');
+        }
+      }
 
       const otherKasirName = currentKasir === 'Riska' ? 'Risna' : 'Riska';
       const otherRec = getRecordFor(p.tanggal, otherKasirName);
@@ -591,11 +732,6 @@
       }
     }
 
-    /**
-     * Mengumpulkan item review secara berurut:
-     * 1. Semua QRIS (< 100rb & >= 100rb) untuk Riska & Risna
-     * 2. Baru kemudian Debit Card & Credit Card untuk Riska & Risna
-     */
     function buildReviewItems(tgl) {
       const qrisItems = [];
       const cardItems = [];
@@ -614,7 +750,8 @@
               jenisLabel: 'QRIS < 100rb',
               baris: `#${idx + 1}`,
               bank: '-',
-              amount: Number(amt)
+              amount: Number(amt),
+              note: ''
             });
           }
         });
@@ -628,35 +765,44 @@
               jenisLabel: 'QRIS >= 100rb',
               baris: `#${idx + 1}`,
               bank: '-',
-              amount: Number(amt)
+              amount: Number(amt),
+              note: ''
             });
           }
         });
 
         (d.debitArr || []).forEach((row, idx) => {
-          if (Number(row.amount) > 0) {
+          const raw = Number(row.amount) || 0;
+          if (raw > 0) {
+            const bank = row.bank || 'BRI';
+            const calc = calcCardWithFee(raw, bank, 'DEBIT');
             cardItems.push({
               id: `${kasir}_DEBIT_${idx + 1}`,
               kasir,
               jenisKey: 'DEBIT',
               jenisLabel: 'Debit Card',
               baris: `Debit ${idx + 1}`,
-              bank: row.bank || 'BRI',
-              amount: Number(row.amount)
+              bank,
+              amount: calc.final,
+              note: calc.feeApplied ? `${formatComma(raw)} + 1%` : ''
             });
           }
         });
 
         (d.kreditArr || []).forEach((row, idx) => {
-          if (Number(row.amount) > 0) {
+          const raw = Number(row.amount) || 0;
+          if (raw > 0) {
+            const bank = row.bank || 'BRI';
+            const calc = calcCardWithFee(raw, bank, 'KREDIT');
             cardItems.push({
               id: `${kasir}_KREDIT_${idx + 1}`,
               kasir,
               jenisKey: 'KREDIT',
               jenisLabel: 'Credit Card',
               baris: `Kredit ${idx + 1}`,
-              bank: row.bank || 'BRI',
-              amount: Number(row.amount)
+              bank,
+              amount: calc.final,
+              note: calc.feeApplied ? `${formatComma(raw)} + 1%` : ''
             });
           }
         });
@@ -718,7 +864,10 @@
             <td class="p-2.5 border border-slate-200">${item.jenisLabel}</td>
             <td class="p-2.5 border border-slate-200 text-slate-600">${item.baris}</td>
             <td class="p-2.5 border border-slate-200">${item.bank}</td>
-            <td class="p-2.5 border border-slate-200 text-right font-bold">${formatComma(item.amount)}</td>
+            <td class="p-2.5 border border-slate-200 text-right font-bold">
+              ${formatComma(item.amount)}
+              ${item.note ? `<span class="block text-[10px] text-slate-500 font-normal">${item.note}</span>` : ''}
+            </td>
             <td class="p-2.5 border border-slate-200 text-center">
               ${checked
                 ? '<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Sudah Dicek</span>'
