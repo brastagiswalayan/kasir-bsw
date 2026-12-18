@@ -577,11 +577,10 @@
       el.value = raw ? formatComma(raw) : '';
 
       const map = getOlseraMap();
-      if (raw > 0) map[tgl] = raw;
-      else map[tgl] = 0;
+      map[tgl] = raw > 0 ? raw : 0;
       localStorage.setItem(OLSERA_STORAGE_KEY, JSON.stringify(map));
 
-      renderOwnerTable();
+      updateOwnerCalculations();
     }
 
     function clearOwnerOlseraForDate() {
@@ -968,10 +967,8 @@
       }).join('');
     }
 
-    function renderOwnerTable() {
+    function updateOwnerCalculations() {
       const tgl = document.getElementById('tanggalInput').value;
-      document.getElementById('ownerActiveDateLabel').textContent = tgl || '-';
-
       const rec = ownerRecords.find(r => r.tanggal === tgl);
       const kasPenjualan = rec ? Number(rec.kasPenjualan) || 0 : 0;
       const pengeluaran = rec ? Number(rec.pengeluaran) || 0 : 0;
@@ -989,16 +986,40 @@
         ? (labaKotorBase - kelebihanLabaBersih)
         : labaKotorBase;
 
+      const elKas = document.getElementById('ownerValKasPenjualan');
+      const elPeng = document.getElementById('ownerValPengeluaran');
+      const elTotal = document.getElementById('ownerValTotal');
+      const elCashless = document.getElementById('ownerValCashless');
+      const elTrf = document.getElementById('ownerValTransferBri');
+      const elCash = document.getElementById('ownerValCash');
+      const elLebih = document.getElementById('ownerValKelebihan');
+      const elKotor = document.getElementById('ownerValLabaKotor');
+
+      if (elKas) elKas.textContent = formatComma(kasPenjualan);
+      if (elPeng) elPeng.textContent = formatComma(pengeluaran);
+      if (elTotal) elTotal.textContent = formatComma(total);
+      if (elCashless) elCashless.textContent = formatComma(cashless);
+      if (elTrf) elTrf.textContent = formatComma(transferBri);
+      if (elCash) elCash.textContent = formatComma(cash);
+      if (elLebih) elLebih.textContent = formatComma(kelebihanLabaBersih);
+      if (elKotor) elKotor.textContent = formatComma(totalLabaKotor);
+    }
+
+    function renderOwnerTable() {
+      const tgl = document.getElementById('tanggalInput').value;
+      document.getElementById('ownerActiveDateLabel').textContent = tgl || '-';
+      const labaBersihOlsera = getOlseraValue(tgl);
+
       const rows = [
-        { label: 'Kas Penjualan Kasir', value: formatComma(kasPenjualan), cls: 'text-slate-900 font-semibold', isInput: false },
-        { label: 'Pengeluaran Harian', value: formatComma(pengeluaran), cls: 'text-rose-600 font-semibold', isInput: false },
-        { label: 'Laba Bersih Olsera', value: labaBersihOlsera ? formatComma(labaBersihOlsera) : '', cls: 'text-blue-800 font-bold', isInput: true },
-        { label: 'Total', value: formatComma(total), cls: 'text-slate-950 font-extrabold bg-slate-50', isInput: false },
-        { label: 'Cashless (QRIS + Debit + Kredit)', value: formatComma(cashless), cls: 'text-blue-700 font-semibold', isInput: false },
-        { label: 'Transfer ke Kas BRI', value: formatComma(transferBri), cls: 'text-teal-700 font-semibold', isInput: false },
-        { label: 'Cash', value: formatComma(cash), cls: 'text-emerald-700 font-bold', isInput: false },
-        { label: 'Kelebihan Laba Bersih (Trf ke Owner)', value: formatComma(kelebihanLabaBersih), cls: 'text-amber-700 font-bold', isInput: false },
-        { label: 'Total Laba Kotor', value: formatComma(totalLabaKotor), cls: 'text-indigo-700 font-extrabold bg-indigo-50/70', isInput: false }
+        { label: 'Kas Penjualan Kasir', id: 'ownerValKasPenjualan', cls: 'text-slate-900 font-semibold', isInput: false },
+        { label: 'Pengeluaran Harian', id: 'ownerValPengeluaran', cls: 'text-rose-600 font-semibold', isInput: false },
+        { label: 'Total', id: 'ownerValTotal', cls: 'text-slate-950 font-extrabold bg-slate-50', isInput: false },
+        { label: 'Laba Bersih Olsera', id: 'ownerInputOlsera', cls: 'text-blue-800 font-bold', isInput: true },
+        { label: 'Cashless (QRIS + Debit + Kredit)', id: 'ownerValCashless', cls: 'text-blue-700 font-semibold', isInput: false },
+        { label: 'Transfer ke Kas BRI', id: 'ownerValTransferBri', cls: 'text-teal-700 font-semibold', isInput: false },
+        { label: 'Cash', id: 'ownerValCash', cls: 'text-emerald-700 font-bold', isInput: false },
+        { label: 'Kelebihan Laba Bersih (Trf ke Owner)', id: 'ownerValKelebihan', cls: 'text-amber-700 font-bold', isInput: false },
+        { label: 'Total Laba Kotor', id: 'ownerValLabaKotor', cls: 'text-indigo-700 font-extrabold bg-indigo-50/70', isInput: false }
       ];
 
       const tbody = document.getElementById('ownerVerticalBody');
@@ -1007,12 +1028,14 @@
           <th class="w-1/2 md:w-2/5 text-left p-3.5 bg-slate-800 text-white font-semibold">${r.label}</th>
           <td class="p-2.5 text-right ${r.cls}">
             ${r.isInput
-              ? `<input type="text" inputmode="numeric" value="${r.value}" oninput="handleOlseraInput(this)" placeholder="Input manual..." class="w-full max-w-xs ml-auto block bg-white border-2 border-blue-400 rounded-lg px-3 py-1.5 text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />`
-              : `<span class="px-1">${r.value}</span>`
+              ? `<input id="${r.id}" type="text" inputmode="numeric" value="${labaBersihOlsera ? formatComma(labaBersihOlsera) : ''}" oninput="handleOlseraInput(this)" placeholder="Input manual..." class="w-full max-w-xs ml-auto block bg-white border-2 border-blue-400 rounded-lg px-3 py-1.5 text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />`
+              : `<span id="${r.id}" class="px-1">0</span>`
             }
           </td>
         </tr>
       `).join('');
+
+      updateOwnerCalculations();
     }
 
     function fetchJsonp(url) {
