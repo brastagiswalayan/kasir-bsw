@@ -193,13 +193,13 @@
       </div>
     </section>
 
-    <!-- TAB 2: REVIEW QRIS & DEBIT/CREDIT CARD -->
+    <!-- TAB 2: REVIEW QRIS & DEBIT/CREDIT CARD (BERURUT: QRIS DAHULU, BARU DEBIT & CREDIT) -->
     <section id="tabReview" class="hidden space-y-4">
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 class="text-lg font-bold text-slate-800">Review QRIS &amp; Debit/Credit Card</h2>
-            <p class="text-xs text-slate-500">Cek seluruh nominal yang terinput (termasuk draft yang belum di-sync) dan centang item yang sudah diverifikasi.</p>
+            <p class="text-xs text-slate-500">Daftar diurutkan: <span class="font-bold text-slate-700">QRIS terlebih dahulu</span> (&lt;100rb &amp; &ge;100rb), baru <span class="font-bold text-slate-700">Debit &amp; Credit Card</span>.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <select id="reviewFilterKasir" onchange="renderReviewTab()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
@@ -591,8 +591,15 @@
       }
     }
 
+    /**
+     * Mengumpulkan item review secara berurut:
+     * 1. Semua QRIS (< 100rb & >= 100rb) untuk Riska & Risna
+     * 2. Baru kemudian Debit Card & Credit Card untuk Riska & Risna
+     */
     function buildReviewItems(tgl) {
-      const items = [];
+      const qrisItems = [];
+      const cardItems = [];
+
       ['Riska', 'Risna'].forEach(kasir => {
         const rec = getRecordFor(tgl, kasir);
         if (!rec || !rec.detail) return;
@@ -600,7 +607,7 @@
 
         (d.qrisUnderArr || []).forEach((amt, idx) => {
           if (Number(amt) > 0) {
-            items.push({
+            qrisItems.push({
               id: `${kasir}_QRIS_UNDER_${idx + 1}`,
               kasir,
               jenisKey: 'QRIS_UNDER',
@@ -614,7 +621,7 @@
 
         (d.qrisOverArr || []).forEach((amt, idx) => {
           if (Number(amt) > 0) {
-            items.push({
+            qrisItems.push({
               id: `${kasir}_QRIS_OVER_${idx + 1}`,
               kasir,
               jenisKey: 'QRIS_OVER',
@@ -628,7 +635,7 @@
 
         (d.debitArr || []).forEach((row, idx) => {
           if (Number(row.amount) > 0) {
-            items.push({
+            cardItems.push({
               id: `${kasir}_DEBIT_${idx + 1}`,
               kasir,
               jenisKey: 'DEBIT',
@@ -642,7 +649,7 @@
 
         (d.kreditArr || []).forEach((row, idx) => {
           if (Number(row.amount) > 0) {
-            items.push({
+            cardItems.push({
               id: `${kasir}_KREDIT_${idx + 1}`,
               kasir,
               jenisKey: 'KREDIT',
@@ -654,7 +661,8 @@
           }
         });
       });
-      return items;
+
+      return [...qrisItems, ...cardItems];
     }
 
     function renderReviewTab() {
@@ -721,6 +729,36 @@
       }).join('');
     }
 
+    function fetchJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'bswCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error('Timeout memuat data dari Google Sheets'));
+        }, 15000);
+
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}action=getAllData&callback=${cbName}`;
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('Gagal memuat script JSONP'));
+        };
+        document.body.appendChild(script);
+      });
+    }
+
     async function saveKasirToSheet() {
       const payload = collectPayload();
       if (!payload.tanggal) {
@@ -735,23 +773,23 @@
       banner.textContent = 'Mengirim data ke Google Sheets...';
 
       try {
-        let res;
         if (hasAppsScriptBridge()) {
-          res = await new Promise((resolve, reject) => {
+          const res = await new Promise((resolve, reject) => {
             google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).saveKasirData(payload);
           });
+          banner.textContent = (res && res.message) ? res.message : 'Berhasil disimpan!';
         } else {
-          const response = await fetch(GAS_WEB_APP_URL, {
+          await fetch(GAS_WEB_APP_URL, {
             method: 'POST',
+            mode: 'no-cors',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ action: 'saveKasirData', payload })
           });
-          if (!response.ok) throw new Error('HTTP ' + response.status);
-          res = await response.json();
+          banner.textContent = 'Terkirim! Menunggu pembaruan Sheet...';
+          await new Promise(r => setTimeout(r, 1500));
         }
 
         delete draftByKey[`${payload.tanggal}__${payload.kasir}`];
-        banner.textContent = (res && res.message) ? res.message : 'Berhasil disimpan!';
         await refreshAllData();
       } catch (err) {
         banner.textContent = 'Gagal menyimpan: ' + (err && err.message ? err.message : err);
@@ -772,9 +810,7 @@
             google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getAllData();
           });
         } else {
-          const response = await fetch(`${GAS_WEB_APP_URL}?action=getAllData`);
-          if (!response.ok) throw new Error('HTTP ' + response.status);
-          data = await response.json();
+          data = await fetchJsonp(GAS_WEB_APP_URL);
         }
 
         kasirRecords = (data && data.kasirData) ? data.kasirData : [];
