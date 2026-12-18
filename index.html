@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KASIR BSW — Input Kasir & Rincian ke Owner</title>
+  <title>KASIR BSW — Input Kasir, Review QRIS & Card, Rincian ke Owner</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
@@ -23,33 +23,40 @@
         <button id="btnTabKasir" type="button" onclick="switchMainTab('kasir')" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-blue-800 shadow transition">
           Inputan Kasir
         </button>
+        <button id="btnTabReview" type="button" onclick="switchMainTab('review')" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-blue-600/80 hover:bg-blue-500 text-white transition">
+          Review QRIS &amp; Card
+        </button>
         <button id="btnTabOwner" type="button" onclick="switchMainTab('owner')" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-blue-600/80 hover:bg-blue-500 text-white transition">
           Rincian ke Owner
         </button>
       </div>
     </header>
 
+    <!-- Bar Tanggal Global -->
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <label for="tanggalInput" class="text-sm font-bold text-slate-700">Tanggal Laporan:</label>
+        <input id="tanggalInput" type="date" onchange="onDateChange()" class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <button type="button" onclick="refreshAllData()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          Sync Sheet
+        </button>
+      </div>
+      <span id="statusBanner" class="text-xs font-semibold text-slate-500">Siap digunakan</span>
+    </div>
+
     <!-- TAB 1: INPUTAN KASIR -->
     <section id="tabKasir" class="space-y-4">
-      <!-- Bar Tanggal & Sub-Tab Kasir -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-3">
-          <label for="tanggalInput" class="text-sm font-bold text-slate-700">Tanggal Laporan:</label>
-          <input id="tanggalInput" type="date" onchange="onDateOrKasirChange()" class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <button type="button" onclick="refreshAllData()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-            Sync Sheet
-          </button>
-        </div>
-
-        <!-- Sub-Tab Pemilihan Kasir -->
+      <!-- Sub-Tab Kasir -->
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+        <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Pilih Kasir:</span>
         <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
           <button id="subKasirRiska" type="button" onclick="selectKasir('Riska')" class="px-4 py-2 rounded-lg text-xs md:text-sm font-bold bg-blue-700 text-white shadow transition flex items-center gap-2">
             <span>Kasir 1: Riska</span>
-            <span id="badgeNetRiska" class="bg-white/20 px-2 py-0.5 rounded-md text-[11px]">Rp 0</span>
+            <span id="badgeNetRiska" class="bg-white/20 px-2 py-0.5 rounded-md text-[11px]">0</span>
           </button>
           <button id="subKasirRisna" type="button" onclick="selectKasir('Risna')" class="px-4 py-2 rounded-lg text-xs md:text-sm font-bold text-slate-600 hover:bg-slate-200 transition flex items-center gap-2">
             <span>Kasir 2: Risna</span>
-            <span id="badgeNetRisna" class="bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md text-[11px]">Rp 0</span>
+            <span id="badgeNetRisna" class="bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md text-[11px]">0</span>
           </button>
         </div>
       </div>
@@ -61,9 +68,11 @@
             <h2 class="text-lg font-bold text-slate-800">
               Form Input Harian — <span id="activeKasirTitle" class="text-blue-700">Riska</span>
             </h2>
-            <p class="text-xs text-slate-500">Isi nominal harian, QRIS (&lt;100rb &amp; &ge;100rb), Debit/Kredit Card, dan Transfer Bank.</p>
+            <p class="text-xs text-slate-500">Ketik angka langsung otomatis berformat koma (contoh: <span class="font-semibold">200,000</span>).</p>
           </div>
-          <span id="statusBanner" class="text-xs font-semibold text-slate-500">Siap digunakan</span>
+          <button type="button" onclick="switchMainTab('review')" class="text-xs font-bold text-blue-700 hover:underline self-start sm:self-auto">
+            Buka Menu Review QRIS &amp; Card &rarr;
+          </button>
         </div>
 
         <!-- Penjualan, Pengeluaran, Uang Lebih -->
@@ -72,44 +81,42 @@
             <label for="penjualanInput" class="block text-xs font-extrabold uppercase tracking-wide text-emerald-800 mb-1.5">
               Total Penjualan (1 Hari)
             </label>
-            <input id="penjualanInput" type="number" min="0" step="100" oninput="recalcForm()" placeholder="0" class="w-full bg-white border border-emerald-300 rounded-lg px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="penjualanInput" type="text" inputmode="numeric" data-money oninput="handleMoneyInput(this)" placeholder="0" class="w-full bg-white border border-emerald-300 rounded-lg px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
 
           <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
             <label for="pengeluaranInput" class="block text-xs font-extrabold uppercase tracking-wide text-rose-800 mb-1.5">
               Total Pengeluaran (1 Hari)
             </label>
-            <input id="pengeluaranInput" type="number" min="0" step="100" oninput="recalcForm()" placeholder="0" class="w-full bg-white border border-rose-300 rounded-lg px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            <input id="pengeluaranInput" type="text" inputmode="numeric" data-money oninput="handleMoneyInput(this)" placeholder="0" class="w-full bg-white border border-rose-300 rounded-lg px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500" />
           </div>
 
           <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
             <label for="uangLebihInput" class="block text-xs font-extrabold uppercase tracking-wide text-amber-800 mb-1.5">
               Uang Lebih (Setelah Tutup Kasir)
             </label>
-            <input id="uangLebihInput" type="number" min="0" step="100" oninput="recalcForm()" placeholder="0" class="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <input id="uangLebihInput" type="text" inputmode="numeric" data-money oninput="handleMoneyInput(this)" placeholder="0" class="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </div>
         </div>
 
         <!-- QRIS (< 100rb dan >= 100rb, masing-masing 20 baris) -->
         <div class="space-y-3">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <!-- QRIS < 100rb -->
             <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
               <div class="flex items-center justify-between mb-2.5">
                 <h3 class="text-sm font-bold text-slate-800">QRIS di Bawah Rp 100.000 (20 Baris)</h3>
                 <span class="text-xs font-extrabold bg-blue-100 text-blue-800 px-2.5 py-1 rounded-lg">
-                  Subtotal: <span id="subQrisUnder">Rp 0</span>
+                  Subtotal: <span id="subQrisUnder">0</span>
                 </span>
               </div>
               <div id="qrisUnderGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2"></div>
             </div>
 
-            <!-- QRIS >= 100rb -->
             <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
               <div class="flex items-center justify-between mb-2.5">
                 <h3 class="text-sm font-bold text-slate-800">QRIS di Atas Rp 100.000 (20 Baris)</h3>
                 <span class="text-xs font-extrabold bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-lg">
-                  Subtotal: <span id="subQrisOver">Rp 0</span>
+                  Subtotal: <span id="subQrisOver">0</span>
                 </span>
               </div>
               <div id="qrisOverGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2"></div>
@@ -118,17 +125,17 @@
 
           <div class="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 flex items-center justify-between">
             <span class="text-xs md:text-sm font-extrabold text-blue-950">TOTAL GABUNGAN QRIS (1 HARI — &lt;100rb + &ge;100rb)</span>
-            <span id="totalQrisGabungan" class="text-base md:text-lg font-extrabold text-blue-700">Rp 0</span>
+            <span id="totalQrisGabungan" class="text-base md:text-lg font-extrabold text-blue-700">0</span>
           </div>
         </div>
 
-        <!-- Debit Card (5 baris + Bank) & Credit Card (5 baris + Bank) -->
+        <!-- Debit Card & Credit Card -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
             <div class="flex items-center justify-between mb-2.5">
               <h3 class="text-sm font-bold text-slate-800">Debit Card (5 Kolom + Bank)</h3>
               <span class="text-xs font-extrabold bg-cyan-100 text-cyan-800 px-2.5 py-1 rounded-lg">
-                Total Debit: <span id="totalDebitDisplay">Rp 0</span>
+                Total Debit: <span id="totalDebitDisplay">0</span>
               </span>
             </div>
             <div id="debitRows" class="space-y-2"></div>
@@ -138,14 +145,14 @@
             <div class="flex items-center justify-between mb-2.5">
               <h3 class="text-sm font-bold text-slate-800">Credit Card (5 Kolom + Bank)</h3>
               <span class="text-xs font-extrabold bg-sky-100 text-sky-800 px-2.5 py-1 rounded-lg">
-                Total Kredit: <span id="totalKreditDisplay">Rp 0</span>
+                Total Kredit: <span id="totalKreditDisplay">0</span>
               </span>
             </div>
             <div id="kreditRows" class="space-y-2"></div>
           </div>
         </div>
 
-        <!-- Transfer Bank (5 baris + catatan rekening BRI) -->
+        <!-- Transfer Bank -->
         <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 space-y-2.5">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
             <div>
@@ -155,38 +162,117 @@
               </p>
             </div>
             <span class="text-xs font-extrabold bg-teal-100 text-teal-800 px-2.5 py-1 rounded-lg self-start sm:self-auto">
-              Total Transfer: <span id="totalTransferDisplay">Rp 0</span>
+              Total Transfer: <span id="totalTransferDisplay">0</span>
             </span>
           </div>
           <div id="transferRows" class="grid grid-cols-1 sm:grid-cols-5 gap-2"></div>
         </div>
 
-        <!-- Penjumlahan Transaksi Bersih Kasir Aktif & Tombol Simpan -->
+        <!-- Ringkasan Kasir Aktif & Simpan -->
         <div class="bg-slate-900 text-white rounded-2xl p-4 md:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div class="space-y-1">
             <p class="text-xs text-slate-300">
               Transaksi Bersih <span id="netKasirLabel" class="font-bold text-white">Riska</span>
               <span class="block sm:inline text-slate-400">(Penjualan &minus; Pengeluaran &minus; Total QRIS &minus; Debit &minus; Kredit &minus; Transfer)</span>
             </p>
-            <p id="netKasirValue" class="text-2xl font-extrabold text-emerald-400">Rp 0</p>
+            <p id="netKasirValue" class="text-2xl font-extrabold text-emerald-400">0</p>
           </div>
           <button id="btnSimpanSheet" type="button" onclick="saveKasirToSheet()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-[0.99] text-white font-bold px-6 py-3 rounded-xl shadow-md transition">
             Simpan ke Google Sheet
           </button>
         </div>
 
-        <!-- Total Penjumlahan Transaksi Bersih Kedua Kasir -->
+        <!-- Total Kedua Kasir -->
         <div class="bg-fuchsia-50 border-2 border-fuchsia-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <p class="text-sm font-extrabold text-fuchsia-950">TOTAL TRANSAKSI BERSIH KEDUA KASIR</p>
             <p class="text-xs text-fuchsia-700">Gabungan transaksi bersih Riska + Risna pada tanggal terpilih</p>
           </div>
-          <span id="totalBersihKeduaKasir" class="text-xl md:text-2xl font-extrabold text-fuchsia-700">Rp 0</span>
+          <span id="totalBersihKeduaKasir" class="text-xl md:text-2xl font-extrabold text-fuchsia-700">0</span>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: RINCIAN KE OWNER -->
+    <!-- TAB 2: REVIEW QRIS & DEBIT/CREDIT CARD -->
+    <section id="tabReview" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">Review QRIS &amp; Debit/Credit Card</h2>
+            <p class="text-xs text-slate-500">Cek seluruh nominal yang terinput (termasuk draft yang belum di-sync) dan centang item yang sudah diverifikasi.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="reviewFilterKasir" onchange="renderReviewTab()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+              <option value="ALL">Semua Kasir (Riska &amp; Risna)</option>
+              <option value="Riska">Riska saja</option>
+              <option value="Risna">Risna saja</option>
+            </select>
+            <select id="reviewFilterJenis" onchange="renderReviewTab()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+              <option value="ALL">Semua Jenis</option>
+              <option value="QRIS_UNDER">QRIS &lt; 100rb</option>
+              <option value="QRIS_OVER">QRIS &ge; 100rb</option>
+              <option value="DEBIT">Debit Card</option>
+              <option value="KREDIT">Credit Card</option>
+            </select>
+            <select id="reviewFilterStatus" onchange="renderReviewTab()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+              <option value="ALL">Semua Status</option>
+              <option value="UNCHECKED">Belum Dicek</option>
+              <option value="CHECKED">Sudah Dicek</option>
+            </select>
+            <button type="button" onclick="clearChecksForDate()" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">
+              Reset Centang Tanggal Ini
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringkasan & Progress Cek -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+            <p class="text-xs font-bold text-blue-800">Total QRIS (Riska+Risna)</p>
+            <p id="revTotalQris" class="text-lg font-extrabold text-blue-950">0</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-cyan-50 border border-cyan-200">
+            <p class="text-xs font-bold text-cyan-800">Total Debit + Kredit</p>
+            <p id="revTotalCard" class="text-lg font-extrabold text-cyan-950">0</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-xs font-bold text-slate-700">Item Terisi</p>
+            <p id="revCountFilled" class="text-lg font-extrabold text-slate-900">0 item</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <p class="text-xs font-bold text-emerald-800">Progress Dicek</p>
+            <p id="revProgressText" class="text-lg font-extrabold text-emerald-900">0 / 0 (0%)</p>
+            <div class="w-full bg-emerald-200 h-2 rounded-full mt-1.5 overflow-hidden">
+              <div id="revProgressBar" class="bg-emerald-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel Checklist Review -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-xs md:text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th class="p-2.5 border border-slate-700 text-center w-16">Cek</th>
+                <th class="p-2.5 border border-slate-700 text-left">Kasir</th>
+                <th class="p-2.5 border border-slate-700 text-left">Jenis</th>
+                <th class="p-2.5 border border-slate-700 text-left">Baris</th>
+                <th class="p-2.5 border border-slate-700 text-left">Bank</th>
+                <th class="p-2.5 border border-slate-700 text-right">Nominal</th>
+                <th class="p-2.5 border border-slate-700 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="reviewTableBody">
+              <tr>
+                <td colspan="7" class="p-6 text-center text-slate-400">Belum ada nominal QRIS / Card yang terisi pada tanggal ini.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RINCIAN KE OWNER -->
     <section id="tabOwner" class="hidden space-y-4">
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
@@ -228,16 +314,64 @@
   <script>
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyWIKOkpixoCsph6hdBj1re_WqN6hUzD9-ZGxIkBEvjAqDGAQk5ICFKVw4wgcHsEViL/exec';
     const BANK_OPTIONS = ['BRI', 'BCA', 'Mandiri', 'BNI', 'BSI', 'Lainnya'];
+    const CHECK_STORAGE_KEY = 'BSW_REVIEW_CHECKS_V1';
+
     let currentKasir = 'Riska';
     let kasirRecords = [];
     let ownerRecords = [];
+    let draftByKey = {}; // key: `${tanggal}__${kasir}` -> payload
 
     function hasAppsScriptBridge() {
       return typeof google !== 'undefined' && google.script && google.script.run;
     }
 
-    function formatRp(num) {
-      return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+    function parseMoney(val) {
+      const digits = String(val || '').replace(/[^\d]/g, '');
+      return digits ? Number(digits) : 0;
+    }
+
+    function formatComma(num) {
+      return (Number(num) || 0).toLocaleString('en-US');
+    }
+
+    function formatRpComma(num) {
+      return 'Rp ' + formatComma(num);
+    }
+
+    function handleMoneyInput(el) {
+      const raw = parseMoney(el.value);
+      el.value = raw ? formatComma(raw) : '';
+      saveCurrentFormToDraft();
+      recalcForm();
+    }
+
+    function getCheckMap() {
+      try {
+        return JSON.parse(localStorage.getItem(CHECK_STORAGE_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function setCheckState(dateStr, itemKey, checked) {
+      const map = getCheckMap();
+      if (!map[dateStr]) map[dateStr] = {};
+      if (checked) {
+        map[dateStr][itemKey] = true;
+      } else {
+        delete map[dateStr][itemKey];
+      }
+      localStorage.setItem(CHECK_STORAGE_KEY, JSON.stringify(map));
+      renderReviewTab();
+    }
+
+    function clearChecksForDate() {
+      const tgl = document.getElementById('tanggalInput').value;
+      if (!tgl) return;
+      const map = getCheckMap();
+      delete map[tgl];
+      localStorage.setItem(CHECK_STORAGE_KEY, JSON.stringify(map));
+      renderReviewTab();
     }
 
     function initDynamicInputs() {
@@ -248,12 +382,12 @@
 
       for (let i = 1; i <= 20; i++) {
         underGrid.innerHTML += `
-          <input type="number" min="0" step="100" data-qris-under="${i}" oninput="recalcForm()"
+          <input type="text" inputmode="numeric" data-qris-under="${i}" oninput="handleMoneyInput(this)"
             placeholder="<100rb #${i}"
             class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-right font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
         `;
         overGrid.innerHTML += `
-          <input type="number" min="0" step="100" data-qris-over="${i}" oninput="recalcForm()"
+          <input type="text" inputmode="numeric" data-qris-over="${i}" oninput="handleMoneyInput(this)"
             placeholder=">=100rb #${i}"
             class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-right font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         `;
@@ -268,20 +402,20 @@
       for (let i = 1; i <= 5; i++) {
         debitWrap.innerHTML += `
           <div class="flex items-center gap-2">
-            <input type="number" min="0" step="100" data-debit-amount="${i}" oninput="recalcForm()"
+            <input type="text" inputmode="numeric" data-debit-amount="${i}" oninput="handleMoneyInput(this)"
               placeholder="Debit ${i}"
               class="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-right font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500" />
-            <select data-debit-bank="${i}" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+            <select data-debit-bank="${i}" onchange="saveCurrentFormToDraft()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500">
               ${bankSelectHtml}
             </select>
           </div>
         `;
         kreditWrap.innerHTML += `
           <div class="flex items-center gap-2">
-            <input type="number" min="0" step="100" data-kredit-amount="${i}" oninput="recalcForm()"
+            <input type="text" inputmode="numeric" data-kredit-amount="${i}" oninput="handleMoneyInput(this)"
               placeholder="Kredit ${i}"
               class="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-right font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
-            <select data-kredit-bank="${i}" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <select data-kredit-bank="${i}" onchange="saveCurrentFormToDraft()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500">
               ${bankSelectHtml}
             </select>
           </div>
@@ -292,7 +426,7 @@
       tfWrap.innerHTML = '';
       for (let i = 1; i <= 5; i++) {
         tfWrap.innerHTML += `
-          <input type="number" min="0" step="100" data-transfer="${i}" oninput="recalcForm()"
+          <input type="text" inputmode="numeric" data-transfer="${i}" oninput="handleMoneyInput(this)"
             placeholder="Transfer ${i}"
             class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-right font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
         `;
@@ -300,24 +434,23 @@
     }
 
     function switchMainTab(tabName) {
-      const isKasir = tabName === 'kasir';
-      document.getElementById('tabKasir').classList.toggle('hidden', !isKasir);
-      document.getElementById('tabOwner').classList.toggle('hidden', isKasir);
+      document.getElementById('tabKasir').classList.toggle('hidden', tabName !== 'kasir');
+      document.getElementById('tabReview').classList.toggle('hidden', tabName !== 'review');
+      document.getElementById('tabOwner').classList.toggle('hidden', tabName !== 'owner');
 
-      document.getElementById('btnTabKasir').className = isKasir
-        ? 'px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-blue-800 shadow transition'
-        : 'px-4 py-2.5 rounded-xl text-sm font-bold bg-blue-600/80 hover:bg-blue-500 text-white transition';
+      const activeCls = 'px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-blue-800 shadow transition';
+      const idleCls = 'px-4 py-2.5 rounded-xl text-sm font-bold bg-blue-600/80 hover:bg-blue-500 text-white transition';
 
-      document.getElementById('btnTabOwner').className = !isKasir
-        ? 'px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-blue-800 shadow transition'
-        : 'px-4 py-2.5 rounded-xl text-sm font-bold bg-blue-600/80 hover:bg-blue-500 text-white transition';
+      document.getElementById('btnTabKasir').className = tabName === 'kasir' ? activeCls : idleCls;
+      document.getElementById('btnTabReview').className = tabName === 'review' ? activeCls : idleCls;
+      document.getElementById('btnTabOwner').className = tabName === 'owner' ? activeCls : idleCls;
 
-      if (!isKasir) {
-        renderOwnerTable();
-      }
+      if (tabName === 'review') renderReviewTab();
+      if (tabName === 'owner') renderOwnerTable();
     }
 
     function selectKasir(kasirName) {
+      saveCurrentFormToDraft();
       currentKasir = kasirName;
       document.getElementById('activeKasirTitle').textContent = kasirName;
       document.getElementById('netKasirLabel').textContent = kasirName;
@@ -331,17 +464,17 @@
         ? 'px-4 py-2 rounded-lg text-xs md:text-sm font-bold bg-blue-700 text-white shadow transition flex items-center gap-2'
         : 'px-4 py-2 rounded-lg text-xs md:text-sm font-bold text-slate-600 hover:bg-slate-200 transition flex items-center gap-2';
 
-      onDateOrKasirChange();
+      onDateChange();
     }
 
     function collectPayload() {
       const tanggal = document.getElementById('tanggalInput').value;
-      const penjualan = Number(document.getElementById('penjualanInput').value) || 0;
-      const pengeluaran = Number(document.getElementById('pengeluaranInput').value) || 0;
-      const uangLebih = Number(document.getElementById('uangLebihInput').value) || 0;
+      const penjualan = parseMoney(document.getElementById('penjualanInput').value);
+      const pengeluaran = parseMoney(document.getElementById('pengeluaranInput').value);
+      const uangLebih = parseMoney(document.getElementById('uangLebihInput').value);
 
-      const qrisUnderArr = [...document.querySelectorAll('[data-qris-under]')].map(el => Number(el.value) || 0);
-      const qrisOverArr = [...document.querySelectorAll('[data-qris-over]')].map(el => Number(el.value) || 0);
+      const qrisUnderArr = [...document.querySelectorAll('[data-qris-under]')].map(el => parseMoney(el.value));
+      const qrisOverArr = [...document.querySelectorAll('[data-qris-over]')].map(el => parseMoney(el.value));
       const qrisUnder100 = qrisUnderArr.reduce((acc, v) => acc + v, 0);
       const qrisOver100 = qrisOverArr.reduce((acc, v) => acc + v, 0);
       const totalQris = qrisUnder100 + qrisOver100;
@@ -349,7 +482,7 @@
       const debitArr = [];
       for (let i = 1; i <= 5; i++) {
         debitArr.push({
-          amount: Number(document.querySelector(`[data-debit-amount="${i}"]`).value) || 0,
+          amount: parseMoney(document.querySelector(`[data-debit-amount="${i}"]`).value),
           bank: document.querySelector(`[data-debit-bank="${i}"]`).value
         });
       }
@@ -358,13 +491,13 @@
       const kreditArr = [];
       for (let i = 1; i <= 5; i++) {
         kreditArr.push({
-          amount: Number(document.querySelector(`[data-kredit-amount="${i}"]`).value) || 0,
+          amount: parseMoney(document.querySelector(`[data-kredit-amount="${i}"]`).value),
           bank: document.querySelector(`[data-kredit-bank="${i}"]`).value
         });
       }
       const totalKredit = kreditArr.reduce((acc, item) => acc + item.amount, 0);
 
-      const transferArr = [...document.querySelectorAll('[data-transfer]')].map(el => Number(el.value) || 0);
+      const transferArr = [...document.querySelectorAll('[data-transfer]')].map(el => parseMoney(el.value));
       const totalTransfer = transferArr.reduce((acc, v) => acc + v, 0);
 
       const netKasir = penjualan - pengeluaran - totalQris - totalDebit - totalKredit - totalTransfer;
@@ -382,70 +515,210 @@
         totalKredit,
         totalTransfer,
         netKasir,
-        detail: {
-          qrisUnderArr,
-          qrisOverArr,
-          debitArr,
-          kreditArr,
-          transferArr
-        }
+        detail: { qrisUnderArr, qrisOverArr, debitArr, kreditArr, transferArr }
       };
+    }
+
+    function saveCurrentFormToDraft() {
+      const p = collectPayload();
+      if (!p.tanggal) return;
+      draftByKey[`${p.tanggal}__${p.kasir}`] = p;
+    }
+
+    function getRecordFor(tanggal, kasir) {
+      return draftByKey[`${tanggal}__${kasir}`] || kasirRecords.find(r => r.tanggal === tanggal && r.kasir === kasir) || null;
     }
 
     function recalcForm() {
       const p = collectPayload();
 
-      document.getElementById('subQrisUnder').textContent = formatRp(p.qrisUnder100);
-      document.getElementById('subQrisOver').textContent = formatRp(p.qrisOver100);
-      document.getElementById('totalQrisGabungan').textContent = formatRp(p.totalQris);
-      document.getElementById('totalDebitDisplay').textContent = formatRp(p.totalDebit);
-      document.getElementById('totalKreditDisplay').textContent = formatRp(p.totalKredit);
-      document.getElementById('totalTransferDisplay').textContent = formatRp(p.totalTransfer);
-      document.getElementById('netKasirValue').textContent = formatRp(p.netKasir);
+      document.getElementById('subQrisUnder').textContent = formatComma(p.qrisUnder100);
+      document.getElementById('subQrisOver').textContent = formatComma(p.qrisOver100);
+      document.getElementById('totalQrisGabungan').textContent = formatComma(p.totalQris);
+      document.getElementById('totalDebitDisplay').textContent = formatComma(p.totalDebit);
+      document.getElementById('totalKreditDisplay').textContent = formatComma(p.totalKredit);
+      document.getElementById('totalTransferDisplay').textContent = formatComma(p.totalTransfer);
+      document.getElementById('netKasirValue').textContent = formatRpComma(p.netKasir);
 
       const otherKasirName = currentKasir === 'Riska' ? 'Risna' : 'Riska';
-      const otherRec = kasirRecords.find(r => r.tanggal === p.tanggal && r.kasir === otherKasirName);
+      const otherRec = getRecordFor(p.tanggal, otherKasirName);
       const otherNet = otherRec ? (Number(otherRec.netKasir) || 0) : 0;
 
       const riskaNet = currentKasir === 'Riska' ? p.netKasir : otherNet;
       const risnaNet = currentKasir === 'Risna' ? p.netKasir : otherNet;
 
-      document.getElementById('badgeNetRiska').textContent = formatRp(riskaNet);
-      document.getElementById('badgeNetRisna').textContent = formatRp(risnaNet);
-      document.getElementById('totalBersihKeduaKasir').textContent = formatRp(riskaNet + risnaNet);
+      document.getElementById('badgeNetRiska').textContent = formatComma(riskaNet);
+      document.getElementById('badgeNetRisna').textContent = formatComma(risnaNet);
+      document.getElementById('totalBersihKeduaKasir').textContent = formatRpComma(riskaNet + risnaNet);
     }
 
-    function onDateOrKasirChange() {
+    function onDateChange() {
       const tgl = document.getElementById('tanggalInput').value;
-      const rec = kasirRecords.find(r => r.tanggal === tgl && r.kasir === currentKasir);
+      const rec = getRecordFor(tgl, currentKasir);
 
-      document.getElementById('penjualanInput').value = rec ? rec.penjualan : '';
-      document.getElementById('pengeluaranInput').value = rec ? rec.pengeluaran : '';
-      document.getElementById('uangLebihInput').value = rec ? rec.uangLebih : '';
+      document.getElementById('penjualanInput').value = rec && rec.penjualan ? formatComma(rec.penjualan) : '';
+      document.getElementById('pengeluaranInput').value = rec && rec.pengeluaran ? formatComma(rec.pengeluaran) : '';
+      document.getElementById('uangLebihInput').value = rec && rec.uangLebih ? formatComma(rec.uangLebih) : '';
 
       const d = (rec && rec.detail) ? rec.detail : {};
       document.querySelectorAll('[data-qris-under]').forEach((el, idx) => {
-        el.value = (d.qrisUnderArr && d.qrisUnderArr[idx]) ? d.qrisUnderArr[idx] : '';
+        const val = d.qrisUnderArr && d.qrisUnderArr[idx];
+        el.value = val ? formatComma(val) : '';
       });
       document.querySelectorAll('[data-qris-over]').forEach((el, idx) => {
-        el.value = (d.qrisOverArr && d.qrisOverArr[idx]) ? d.qrisOverArr[idx] : '';
+        const val = d.qrisOverArr && d.qrisOverArr[idx];
+        el.value = val ? formatComma(val) : '';
       });
 
       for (let i = 1; i <= 5; i++) {
         const db = (d.debitArr && d.debitArr[i - 1]) ? d.debitArr[i - 1] : {};
-        document.querySelector(`[data-debit-amount="${i}"]`).value = db.amount || '';
+        document.querySelector(`[data-debit-amount="${i}"]`).value = db.amount ? formatComma(db.amount) : '';
         document.querySelector(`[data-debit-bank="${i}"]`).value = db.bank || 'BRI';
 
         const kr = (d.kreditArr && d.kreditArr[i - 1]) ? d.kreditArr[i - 1] : {};
-        document.querySelector(`[data-kredit-amount="${i}"]`).value = kr.amount || '';
+        document.querySelector(`[data-kredit-amount="${i}"]`).value = kr.amount ? formatComma(kr.amount) : '';
         document.querySelector(`[data-kredit-bank="${i}"]`).value = kr.bank || 'BRI';
       }
 
       document.querySelectorAll('[data-transfer]').forEach((el, idx) => {
-        el.value = (d.transferArr && d.transferArr[idx]) ? d.transferArr[idx] : '';
+        const val = d.transferArr && d.transferArr[idx];
+        el.value = val ? formatComma(val) : '';
       });
 
       recalcForm();
+      if (!document.getElementById('tabReview').classList.contains('hidden')) {
+        renderReviewTab();
+      }
+    }
+
+    function buildReviewItems(tgl) {
+      const items = [];
+      ['Riska', 'Risna'].forEach(kasir => {
+        const rec = getRecordFor(tgl, kasir);
+        if (!rec || !rec.detail) return;
+        const d = rec.detail;
+
+        (d.qrisUnderArr || []).forEach((amt, idx) => {
+          if (Number(amt) > 0) {
+            items.push({
+              id: `${kasir}_QRIS_UNDER_${idx + 1}`,
+              kasir,
+              jenisKey: 'QRIS_UNDER',
+              jenisLabel: 'QRIS < 100rb',
+              baris: `#${idx + 1}`,
+              bank: '-',
+              amount: Number(amt)
+            });
+          }
+        });
+
+        (d.qrisOverArr || []).forEach((amt, idx) => {
+          if (Number(amt) > 0) {
+            items.push({
+              id: `${kasir}_QRIS_OVER_${idx + 1}`,
+              kasir,
+              jenisKey: 'QRIS_OVER',
+              jenisLabel: 'QRIS >= 100rb',
+              baris: `#${idx + 1}`,
+              bank: '-',
+              amount: Number(amt)
+            });
+          }
+        });
+
+        (d.debitArr || []).forEach((row, idx) => {
+          if (Number(row.amount) > 0) {
+            items.push({
+              id: `${kasir}_DEBIT_${idx + 1}`,
+              kasir,
+              jenisKey: 'DEBIT',
+              jenisLabel: 'Debit Card',
+              baris: `Debit ${idx + 1}`,
+              bank: row.bank || 'BRI',
+              amount: Number(row.amount)
+            });
+          }
+        });
+
+        (d.kreditArr || []).forEach((row, idx) => {
+          if (Number(row.amount) > 0) {
+            items.push({
+              id: `${kasir}_KREDIT_${idx + 1}`,
+              kasir,
+              jenisKey: 'KREDIT',
+              jenisLabel: 'Credit Card',
+              baris: `Kredit ${idx + 1}`,
+              bank: row.bank || 'BRI',
+              amount: Number(row.amount)
+            });
+          }
+        });
+      });
+      return items;
+    }
+
+    function renderReviewTab() {
+      saveCurrentFormToDraft();
+      const tgl = document.getElementById('tanggalInput').value;
+      const filterKasir = document.getElementById('reviewFilterKasir').value;
+      const filterJenis = document.getElementById('reviewFilterJenis').value;
+      const filterStatus = document.getElementById('reviewFilterStatus').value;
+
+      const allItems = buildReviewItems(tgl);
+      const checkMap = (getCheckMap()[tgl]) || {};
+
+      const totalQris = allItems.filter(x => x.jenisKey.startsWith('QRIS')).reduce((s, x) => s + x.amount, 0);
+      const totalCard = allItems.filter(x => x.jenisKey === 'DEBIT' || x.jenisKey === 'KREDIT').reduce((s, x) => s + x.amount, 0);
+      const checkedTotalCount = allItems.filter(x => !!checkMap[x.id]).length;
+      const pct = allItems.length ? Math.round((checkedTotalCount / allItems.length) * 100) : 0;
+
+      document.getElementById('revTotalQris').textContent = formatRpComma(totalQris);
+      document.getElementById('revTotalCard').textContent = formatRpComma(totalCard);
+      document.getElementById('revCountFilled').textContent = `${allItems.length} item`;
+      document.getElementById('revProgressText').textContent = `${checkedTotalCount} / ${allItems.length} (${pct}%)`;
+      document.getElementById('revProgressBar').style.width = `${pct}%`;
+
+      const filtered = allItems.filter(item => {
+        if (filterKasir !== 'ALL' && item.kasir !== filterKasir) return false;
+        if (filterJenis !== 'ALL' && item.jenisKey !== filterJenis) return false;
+        const isChecked = !!checkMap[item.id];
+        if (filterStatus === 'CHECKED' && !isChecked) return false;
+        if (filterStatus === 'UNCHECKED' && isChecked) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('reviewTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="p-6 text-center text-slate-400">
+              Tidak ada data QRIS / Card yang sesuai filter pada tanggal ${tgl || '-'}.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => {
+        const checked = !!checkMap[item.id];
+        return `
+          <tr class="${checked ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}">
+            <td class="p-2.5 border border-slate-200 text-center">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="setCheckState('${tgl}', '${item.id}', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
+            </td>
+            <td class="p-2.5 border border-slate-200 font-semibold">${item.kasir}</td>
+            <td class="p-2.5 border border-slate-200">${item.jenisLabel}</td>
+            <td class="p-2.5 border border-slate-200 text-slate-600">${item.baris}</td>
+            <td class="p-2.5 border border-slate-200">${item.bank}</td>
+            <td class="p-2.5 border border-slate-200 text-right font-bold">${formatComma(item.amount)}</td>
+            <td class="p-2.5 border border-slate-200 text-center">
+              ${checked
+                ? '<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Sudah Dicek</span>'
+                : '<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Belum Dicek</span>'}
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     async function saveKasirToSheet() {
@@ -465,10 +738,7 @@
         let res;
         if (hasAppsScriptBridge()) {
           res = await new Promise((resolve, reject) => {
-            google.script.run
-              .withSuccessHandler(resolve)
-              .withFailureHandler(reject)
-              .saveKasirData(payload);
+            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).saveKasirData(payload);
           });
         } else {
           const response = await fetch(GAS_WEB_APP_URL, {
@@ -480,6 +750,7 @@
           res = await response.json();
         }
 
+        delete draftByKey[`${payload.tanggal}__${payload.kasir}`];
         banner.textContent = (res && res.message) ? res.message : 'Berhasil disimpan!';
         await refreshAllData();
       } catch (err) {
@@ -498,10 +769,7 @@
         let data;
         if (hasAppsScriptBridge()) {
           data = await new Promise((resolve, reject) => {
-            google.script.run
-              .withSuccessHandler(resolve)
-              .withFailureHandler(reject)
-              .getAllData();
+            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getAllData();
           });
         } else {
           const response = await fetch(`${GAS_WEB_APP_URL}?action=getAllData`);
@@ -512,7 +780,7 @@
         kasirRecords = (data && data.kasirData) ? data.kasirData : [];
         ownerRecords = (data && data.ownerData) ? data.ownerData : [];
         banner.textContent = 'Tersinkron dengan Google Sheets';
-        onDateOrKasirChange();
+        onDateChange();
         renderOwnerTable();
       } catch (err) {
         banner.textContent = 'Gagal sync: ' + (err && err.message ? err.message : err);
@@ -537,14 +805,14 @@
       tbody.innerHTML = ownerRecords.map(r => `
         <tr class="hover:bg-slate-50">
           <td class="p-2.5 border border-slate-200 font-semibold whitespace-nowrap">${r.tanggal}</td>
-          <td class="p-2.5 border border-slate-200 text-right whitespace-nowrap">${formatRp(r.kasPenjualan)}</td>
-          <td class="p-2.5 border border-slate-200 text-right text-rose-600 whitespace-nowrap">${formatRp(r.pengeluaran)}</td>
-          <td class="p-2.5 border border-slate-200 text-right font-semibold whitespace-nowrap">${formatRp(r.labaBersih)}</td>
-          <td class="p-2.5 border border-slate-200 text-right text-blue-700 whitespace-nowrap">${formatRp(r.cashless)}</td>
-          <td class="p-2.5 border border-slate-200 text-right text-teal-700 whitespace-nowrap">${formatRp(r.transferBri)}</td>
-          <td class="p-2.5 border border-slate-200 text-right whitespace-nowrap">${formatRp(r.cash)}</td>
-          <td class="p-2.5 border border-slate-200 text-right font-bold whitespace-nowrap">${formatRp(r.total)}</td>
-          <td class="p-2.5 border border-slate-200 text-right font-extrabold text-indigo-700 whitespace-nowrap">${formatRp(r.totalLabaKotor)}</td>
+          <td class="p-2.5 border border-slate-200 text-right whitespace-nowrap">${formatComma(r.kasPenjualan)}</td>
+          <td class="p-2.5 border border-slate-200 text-right text-rose-600 whitespace-nowrap">${formatComma(r.pengeluaran)}</td>
+          <td class="p-2.5 border border-slate-200 text-right font-semibold whitespace-nowrap">${formatComma(r.labaBersih)}</td>
+          <td class="p-2.5 border border-slate-200 text-right text-blue-700 whitespace-nowrap">${formatComma(r.cashless)}</td>
+          <td class="p-2.5 border border-slate-200 text-right text-teal-700 whitespace-nowrap">${formatComma(r.transferBri)}</td>
+          <td class="p-2.5 border border-slate-200 text-right whitespace-nowrap">${formatComma(r.cash)}</td>
+          <td class="p-2.5 border border-slate-200 text-right font-bold whitespace-nowrap">${formatComma(r.total)}</td>
+          <td class="p-2.5 border border-slate-200 text-right font-extrabold text-indigo-700 whitespace-nowrap">${formatComma(r.totalLabaKotor)}</td>
         </tr>
       `).join('');
     }
