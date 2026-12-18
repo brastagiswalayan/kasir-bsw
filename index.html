@@ -981,16 +981,12 @@
       const labaBersihOlsera = getOlseraValue(tgl);
       const total = kasPenjualan - pengeluaran;
 
-      const isOlseraLessThanCashless = labaBersihOlsera < cashlessTotal;
-      const cash = isOlseraLessThanCashless ? 0 : (labaBersihOlsera - cashlessTotal);
-      const kelebihanLabaBersih = isOlseraLessThanCashless ? (cashlessTotal - labaBersihOlsera) : 0;
+      const selisih = Math.abs(labaBersihOlsera - cashlessTotal);
+      const isOlseraLebihBesar = labaBersihOlsera >= cashlessTotal;
 
-      // Total Laba Kotor:
-      // - Jika Olsera >= Cashless: Total - Laba Bersih Olsera
-      // - Jika Olsera < Cashless:  Total - Laba Bersih Olsera - Kelebihan (sama dengan Total - Cashless)
-      const totalLabaKotor = isOlseraLessThanCashless
-        ? (total - labaBersihOlsera - kelebihanLabaBersih)
-        : (total - labaBersihOlsera);
+      const cash = isOlseraLebihBesar ? selisih : 0;
+      const kelebihanLabaBersih = isOlseraLebihBesar ? 0 : selisih;
+      const totalLabaKotor = total - Math.max(labaBersihOlsera, cashlessTotal);
 
       const elKas = document.getElementById('ownerValKasPenjualan');
       const elPeng = document.getElementById('ownerValPengeluaran');
@@ -1025,7 +1021,7 @@
         { label: 'Transfer ke Kas BRI', id: 'ownerValTransferBri', cls: 'text-teal-700 font-semibold', isInput: false },
         { label: 'Cash', id: 'ownerValCash', cls: 'text-emerald-700 font-bold', isInput: false },
         { label: 'Kelebihan Laba Bersih (Trf ke Owner)', id: 'ownerValKelebihan', cls: 'text-amber-700 font-bold', isInput: false },
-        { label: 'Total Laba Kotor', id: 'ownerValLabaKotor', cls: 'text-indigo-700 font-extrabold bg-indigo-50/70', isInput: false }
+        { label: 'Total Omset Harian (Laba Kotor)', id: 'ownerValLabaKotor', cls: 'text-indigo-700 font-extrabold bg-indigo-50/70', isInput: false }
       ];
 
       const tbody = document.getElementById('ownerVerticalBody');
