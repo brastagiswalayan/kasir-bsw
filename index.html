@@ -372,7 +372,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: RINCIAN KE OWNER (MEMANJANG KE BAWAH) -->
+    <!-- TAB 3: RINCIAN KE OWNER (MEMANJANG KE BAWAH + SUMMARY PERIODE) -->
     <section id="tabOwner" class="hidden space-y-4">
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3">
@@ -403,6 +403,116 @@
           <button id="btnSubmitOlsera" type="button" onclick="saveOwnerOlseraToSheet()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold px-6 py-3 rounded-xl shadow-md transition">
             Submit Laba Bersih Olsera ke Sheet
           </button>
+        </div>
+      </div>
+
+      <!-- SUMMARY PERIODE (RENTANG TANGGAL) -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 border-b border-slate-100 pb-4">
+          <div class="space-y-1">
+            <h3 class="text-lg font-bold text-slate-800">Summary Data Periode (Rentang Tanggal)</h3>
+            <p class="text-xs text-slate-500">
+              Rekapitulasi gabungan 2 kasir untuk rentang tanggal <span id="summaryRangeLabel" class="font-bold text-blue-700">-</span>
+              (<span id="summaryDaysCount" class="font-semibold text-slate-700">0 hari</span>).
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="applySummaryPreset('1-10')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition">
+              Tgl 1–10
+            </button>
+            <button type="button" onclick="applySummaryPreset('1-15')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition">
+              Tgl 1–15
+            </button>
+            <button type="button" onclick="applySummaryPreset('1-30')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition">
+              Tgl 1–30
+            </button>
+            <button type="button" onclick="applySummaryPreset('MONTH')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition">
+              Full Bulan Ini
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div>
+            <label for="summaryStartDate" class="block text-xs font-bold text-slate-600 mb-1">Dari Tanggal</label>
+            <input id="summaryStartDate" type="date" onchange="renderOwnerSummary()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="summaryEndDate" class="block text-xs font-bold text-slate-600 mb-1">Sampai Tanggal</label>
+            <input id="summaryEndDate" type="date" onchange="renderOwnerSummary()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="renderOwnerSummary()" class="flex-1 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
+              Hitung Summary
+            </button>
+            <button type="button" onclick="syncSummaryRangeWithActiveDate()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              Ikut Bulan Aktif
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[11px] font-bold text-slate-500 uppercase">Kas Penjualan</p>
+            <p id="sumKasPenjualan" class="text-base md:text-lg font-extrabold text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
+            <p class="text-[11px] font-bold text-rose-700 uppercase">Pengeluaran</p>
+            <p id="sumPengeluaran" class="text-base md:text-lg font-extrabold text-rose-800 mt-0.5">0</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-800">
+            <p class="text-[11px] font-bold text-slate-300 uppercase">Total Kasir</p>
+            <p id="sumTotalKasir" class="text-base md:text-lg font-extrabold text-emerald-400 mt-0.5">0</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+            <p class="text-[11px] font-bold text-blue-800 uppercase">Laba Bersih Olsera</p>
+            <p id="sumOlsera" class="text-base md:text-lg font-extrabold text-blue-950 mt-0.5">0</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-cyan-50 border border-cyan-200">
+            <p class="text-[11px] font-bold text-cyan-800 uppercase">Cashless</p>
+            <p id="sumCashless" class="text-base md:text-lg font-extrabold text-cyan-950 mt-0.5">0</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-teal-50 border border-teal-200">
+            <p class="text-[11px] font-bold text-teal-800 uppercase">Transfer BRI</p>
+            <p id="sumTransferBri" class="text-base md:text-lg font-extrabold text-teal-950 mt-0.5">0</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <p class="text-[11px] font-bold text-emerald-800 uppercase">Cash</p>
+            <p id="sumCash" class="text-base md:text-lg font-extrabold text-emerald-950 mt-0.5">0</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+            <p class="text-[11px] font-bold text-amber-800 uppercase">Kelebihan Laba Bersih</p>
+            <p id="sumKelebihan" class="text-base md:text-lg font-extrabold text-amber-950 mt-0.5">0</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 col-span-2 md:col-span-1 lg:col-span-2">
+            <p class="text-[11px] font-bold text-indigo-800 uppercase">Total Omset / Laba Kotor</p>
+            <p id="sumLabaKotor" class="text-base md:text-lg font-extrabold text-indigo-950 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-xs md:text-sm border-collapse whitespace-nowrap">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th class="p-2.5 border border-slate-700 text-left">Tanggal</th>
+                <th class="p-2.5 border border-slate-700 text-right">Kas Penjualan</th>
+                <th class="p-2.5 border border-slate-700 text-right">Pengeluaran</th>
+                <th class="p-2.5 border border-slate-700 text-right">Total</th>
+                <th class="p-2.5 border border-slate-700 text-right">Olsera</th>
+                <th class="p-2.5 border border-slate-700 text-right">Cashless</th>
+                <th class="p-2.5 border border-slate-700 text-right">Trf BRI</th>
+                <th class="p-2.5 border border-slate-700 text-right">Cash</th>
+                <th class="p-2.5 border border-slate-700 text-right">Kelebihan</th>
+                <th class="p-2.5 border border-slate-700 text-right">Laba Kotor</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody">
+              <tr>
+                <td colspan="10" class="p-6 text-center text-slate-400">Belum ada data pada rentang tanggal ini.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -637,12 +747,12 @@
       }
     }
 
-    function getOlseraValue(tgl) {
+    function getOlseraValue(tgl, ownerRecordOverride) {
       const map = getOlseraMap();
       if (Object.prototype.hasOwnProperty.call(map, tgl)) {
         return Number(map[tgl] || 0);
       }
-      const rec = ownerRecords.find(r => String(r.tanggal || '').slice(0, 10) === tgl);
+      const rec = ownerRecordOverride || ownerRecords.find(r => String(r.tanggal || '').slice(0, 10) === tgl);
       if (rec && rec.labaBersihOlsera !== '' && rec.labaBersihOlsera !== undefined) {
         return Number(rec.labaBersihOlsera) || 0;
       }
@@ -659,6 +769,7 @@
       localStorage.setItem(OLSERA_STORAGE_KEY, JSON.stringify(map));
 
       updateOwnerCalculations();
+      renderOwnerSummary();
     }
 
     function clearOwnerOlseraForDate() {
@@ -1054,17 +1165,15 @@
       }).join('');
     }
 
-    function updateOwnerCalculations() {
-      const tgl = document.getElementById('tanggalInput').value;
-      const rec = ownerRecords.find(r => String(r.tanggal || '').slice(0, 10) === tgl);
-      const kasPenjualan = rec ? Number(rec.kasPenjualan) || 0 : 0;
-      const pengeluaran = rec ? Number(rec.pengeluaran) || 0 : 0;
-      const cashlessMurni = rec ? Number(rec.cashless) || 0 : 0;
-      const transferBri = rec ? Number(rec.transferBri) || 0 : 0;
-
+    function computeOwnerRowMetrics(rec) {
+      const tgl = String(rec.tanggal || '').slice(0, 10);
+      const kasPenjualan = Number(rec.kasPenjualan) || 0;
+      const pengeluaran = Number(rec.pengeluaran) || 0;
+      const cashlessMurni = Number(rec.cashless) || 0;
+      const transferBri = Number(rec.transferBri) || 0;
       const cashlessTotal = cashlessMurni + transferBri;
 
-      const labaBersihOlsera = getOlseraValue(tgl);
+      const labaBersihOlsera = getOlseraValue(tgl, rec);
       const total = kasPenjualan - pengeluaran;
 
       const selisih = Math.abs(labaBersihOlsera - cashlessTotal);
@@ -1073,6 +1182,31 @@
       const cash = isOlseraLebihBesar ? selisih : 0;
       const kelebihanLabaBersih = isOlseraLebihBesar ? 0 : selisih;
       const totalLabaKotor = total - Math.max(labaBersihOlsera, cashlessTotal);
+
+      return {
+        tanggal: tgl,
+        kasPenjualan,
+        pengeluaran,
+        total,
+        labaBersihOlsera,
+        cashlessMurni,
+        transferBri,
+        cash,
+        kelebihanLabaBersih,
+        totalLabaKotor
+      };
+    }
+
+    function updateOwnerCalculations() {
+      const tgl = document.getElementById('tanggalInput').value;
+      const rec = ownerRecords.find(r => String(r.tanggal || '').slice(0, 10) === tgl) || {
+        tanggal: tgl,
+        kasPenjualan: 0,
+        pengeluaran: 0,
+        cashless: 0,
+        transferBri: 0
+      };
+      const m = computeOwnerRowMetrics(rec);
 
       const elKas = document.getElementById('ownerValKasPenjualan');
       const elPeng = document.getElementById('ownerValPengeluaran');
@@ -1083,14 +1217,141 @@
       const elLebih = document.getElementById('ownerValKelebihan');
       const elKotor = document.getElementById('ownerValLabaKotor');
 
-      if (elKas) elKas.textContent = formatComma(kasPenjualan);
-      if (elPeng) elPeng.textContent = formatComma(pengeluaran);
-      if (elTotal) elTotal.textContent = formatComma(total);
-      if (elCashless) elCashless.textContent = formatComma(cashlessMurni);
-      if (elTrf) elTrf.textContent = formatComma(transferBri);
-      if (elCash) elCash.textContent = formatComma(cash);
-      if (elLebih) elLebih.textContent = formatComma(kelebihanLabaBersih);
-      if (elKotor) elKotor.textContent = formatComma(totalLabaKotor);
+      if (elKas) elKas.textContent = formatComma(m.kasPenjualan);
+      if (elPeng) elPeng.textContent = formatComma(m.pengeluaran);
+      if (elTotal) elTotal.textContent = formatComma(m.total);
+      if (elCashless) elCashless.textContent = formatComma(m.cashlessMurni);
+      if (elTrf) elTrf.textContent = formatComma(m.transferBri);
+      if (elCash) elCash.textContent = formatComma(m.cash);
+      if (elLebih) elLebih.textContent = formatComma(m.kelebihanLabaBersih);
+      if (elKotor) elKotor.textContent = formatComma(m.totalLabaKotor);
+    }
+
+    function ensureSummaryRangeInitialized() {
+      const startEl = document.getElementById('summaryStartDate');
+      const endEl = document.getElementById('summaryEndDate');
+      if (!startEl.value || !endEl.value) {
+        syncSummaryRangeWithActiveDate();
+      }
+    }
+
+    function syncSummaryRangeWithActiveDate() {
+      const active = document.getElementById('tanggalInput').value || new Date().toISOString().slice(0, 10);
+      const [y, m] = active.split('-');
+      const lastDay = new Date(Number(y), Number(m), 0).getDate();
+      document.getElementById('summaryStartDate').value = `${y}-${m}-01`;
+      document.getElementById('summaryEndDate').value = `${y}-${m}-${String(lastDay).padStart(2, '0')}`;
+      renderOwnerSummary();
+    }
+
+    function applySummaryPreset(preset) {
+      const active = document.getElementById('tanggalInput').value || new Date().toISOString().slice(0, 10);
+      const [y, m] = active.split('-');
+      const lastDay = new Date(Number(y), Number(m), 0).getDate();
+
+      let startDay = 1;
+      let endDay = lastDay;
+      if (preset === '1-10') {
+        startDay = 1;
+        endDay = Math.min(10, lastDay);
+      } else if (preset === '1-15') {
+        startDay = 1;
+        endDay = Math.min(15, lastDay);
+      } else if (preset === '1-30') {
+        startDay = 1;
+        endDay = Math.min(30, lastDay);
+      }
+
+      document.getElementById('summaryStartDate').value = `${y}-${m}-${String(startDay).padStart(2, '0')}`;
+      document.getElementById('summaryEndDate').value = `${y}-${m}-${String(endDay).padStart(2, '0')}`;
+      renderOwnerSummary();
+    }
+
+    function renderOwnerSummary() {
+      ensureSummaryRangeInitialized();
+      const startVal = document.getElementById('summaryStartDate').value;
+      const endVal = document.getElementById('summaryEndDate').value;
+
+      let startDate = startVal;
+      let endDate = endVal;
+      if (startDate && endDate && startDate > endDate) {
+        [startDate, endDate] = [endDate, startDate];
+      }
+
+      const rowsInRange = ownerRecords
+        .filter(r => {
+          const tgl = String(r.tanggal || '').slice(0, 10);
+          if (!tgl) return false;
+          if (startDate && tgl < startDate) return false;
+          if (endDate && tgl > endDate) return false;
+          return true;
+        })
+        .sort((a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')))
+        .map(computeOwnerRowMetrics);
+
+      const totals = rowsInRange.reduce((acc, m) => {
+        acc.kasPenjualan += m.kasPenjualan;
+        acc.pengeluaran += m.pengeluaran;
+        acc.total += m.total;
+        acc.labaBersihOlsera += m.labaBersihOlsera;
+        acc.cashlessMurni += m.cashlessMurni;
+        acc.transferBri += m.transferBri;
+        acc.cash += m.cash;
+        acc.kelebihanLabaBersih += m.kelebihanLabaBersih;
+        acc.totalLabaKotor += m.totalLabaKotor;
+        return acc;
+      }, {
+        kasPenjualan: 0,
+        pengeluaran: 0,
+        total: 0,
+        labaBersihOlsera: 0,
+        cashlessMurni: 0,
+        transferBri: 0,
+        cash: 0,
+        kelebihanLabaBersih: 0,
+        totalLabaKotor: 0
+      });
+
+      document.getElementById('summaryRangeLabel').textContent =
+        (startDate && endDate) ? `${startDate} s/d ${endDate}` : 'Semua Data';
+      document.getElementById('summaryDaysCount').textContent = `${rowsInRange.length} hari`;
+
+      document.getElementById('sumKasPenjualan').textContent = formatRpComma(totals.kasPenjualan);
+      document.getElementById('sumPengeluaran').textContent = formatRpComma(totals.pengeluaran);
+      document.getElementById('sumTotalKasir').textContent = formatRpComma(totals.total);
+      document.getElementById('sumOlsera').textContent = formatRpComma(totals.labaBersihOlsera);
+      document.getElementById('sumCashless').textContent = formatRpComma(totals.cashlessMurni);
+      document.getElementById('sumTransferBri').textContent = formatRpComma(totals.transferBri);
+      document.getElementById('sumCash').textContent = formatRpComma(totals.cash);
+      document.getElementById('sumKelebihan').textContent = formatRpComma(totals.kelebihanLabaBersih);
+      document.getElementById('sumLabaKotor').textContent = formatRpComma(totals.totalLabaKotor);
+
+      const tbody = document.getElementById('summaryTableBody');
+      if (!rowsInRange.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" class="p-6 text-center text-slate-400">
+              Tidak ada data rincian owner pada rentang ${startDate || '-'} s/d ${endDate || '-'}.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = rowsInRange.map(m => `
+        <tr class="hover:bg-slate-50 border-b border-slate-200 last:border-b-0">
+          <td class="p-2.5 font-semibold text-slate-800">${m.tanggal}</td>
+          <td class="p-2.5 text-right">${formatComma(m.kasPenjualan)}</td>
+          <td class="p-2.5 text-right text-rose-600">${formatComma(m.pengeluaran)}</td>
+          <td class="p-2.5 text-right font-bold">${formatComma(m.total)}</td>
+          <td class="p-2.5 text-right text-blue-700 font-semibold">${formatComma(m.labaBersihOlsera)}</td>
+          <td class="p-2.5 text-right text-cyan-800">${formatComma(m.cashlessMurni)}</td>
+          <td class="p-2.5 text-right text-teal-700">${formatComma(m.transferBri)}</td>
+          <td class="p-2.5 text-right text-emerald-700 font-bold">${formatComma(m.cash)}</td>
+          <td class="p-2.5 text-right text-amber-700 font-semibold">${formatComma(m.kelebihanLabaBersih)}</td>
+          <td class="p-2.5 text-right text-indigo-700 font-extrabold">${formatComma(m.totalLabaKotor)}</td>
+        </tr>
+      `).join('');
     }
 
     function renderOwnerTable() {
@@ -1124,6 +1385,7 @@
       `).join('');
 
       updateOwnerCalculations();
+      renderOwnerSummary();
     }
 
     async function saveOwnerOlseraToSheet() {
@@ -1276,6 +1538,7 @@
 
     document.getElementById('tanggalInput').value = paramDate || new Date().toISOString().slice(0, 10);
     initDynamicInputs();
+    syncSummaryRangeWithActiveDate();
 
     if (paramTab === 'review') {
       const normalizedKasir = normalizeKasirLabel(paramKasir);
