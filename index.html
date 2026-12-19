@@ -88,7 +88,6 @@
 
     <!-- TAB 1: INPUTAN KASIR -->
     <section id="tabKasir" class="space-y-4">
-      <!-- Sub-Tab Kasir -->
       <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
           <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Pilih Kasir (PIN Aktif):</span>
@@ -108,7 +107,6 @@
         </div>
       </div>
 
-      <!-- Form Utama Kasir Aktif -->
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
@@ -122,7 +120,6 @@
           </button>
         </div>
 
-        <!-- Penjualan, Pengeluaran, Uang Lebih -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
             <label for="penjualanInput" class="block text-xs font-extrabold uppercase tracking-wide text-emerald-800 mb-1.5">
@@ -146,7 +143,6 @@
           </div>
         </div>
 
-        <!-- QRIS -->
         <div class="space-y-3">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
@@ -178,7 +174,6 @@
           </div>
         </div>
 
-        <!-- Debit Card & Credit Card -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
             <div class="flex items-center justify-between mb-1">
@@ -203,7 +198,6 @@
           </div>
         </div>
 
-        <!-- Transfer Bank -->
         <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 space-y-2.5">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
             <div>
@@ -219,7 +213,6 @@
           <div id="transferRows" class="grid grid-cols-1 sm:grid-cols-5 gap-2"></div>
         </div>
 
-        <!-- Ringkasan Kasir Aktif & Simpan -->
         <div class="bg-slate-900 text-white rounded-2xl p-4 md:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div class="space-y-1">
             <p class="text-xs text-slate-300">
@@ -233,7 +226,6 @@
           </button>
         </div>
 
-        <!-- Total Kedua Kasir -->
         <div class="bg-fuchsia-50 border-2 border-fuchsia-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <p class="text-sm font-extrabold text-fuchsia-950">TOTAL TRANSAKSI BERSIH KEDUA KASIR</p>
@@ -329,7 +321,7 @@
             <h2 class="text-lg font-bold text-slate-800">Rincian ke Owner (Gabungan 2 Kasir)</h2>
             <p class="text-xs text-slate-500">
               Tampilan vertikal untuk tanggal <span id="ownerActiveDateLabel" class="font-bold text-slate-800">-</span>.
-              Isi <span class="font-bold text-blue-700">Laba Bersih Olsera</span> secara manual.
+              Isi <span class="font-bold text-blue-700">Laba Bersih Olsera</span> lalu klik Submit untuk menyimpan ke Google Sheet.
             </p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -346,6 +338,12 @@
           <table class="w-full text-sm border-collapse">
             <tbody id="ownerVerticalBody"></tbody>
           </table>
+        </div>
+
+        <div class="flex justify-end pt-1">
+          <button id="btnSubmitOlsera" type="button" onclick="saveOwnerOlseraToSheet()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold px-6 py-3 rounded-xl shadow-md transition">
+            Submit Laba Bersih Olsera ke Sheet
+          </button>
         </div>
       </div>
     </section>
@@ -975,7 +973,7 @@
       const cashlessMurni = rec ? Number(rec.cashless) || 0 : 0;
       const transferBri = rec ? Number(rec.transferBri) || 0 : 0;
 
-      // Cashless = QRIS + Debit + Kredit + Transfer
+      // Cashless Total = QRIS + Debit + Kredit + Transfer ke Kas BRI
       const cashlessTotal = cashlessMurni + transferBri;
 
       const labaBersihOlsera = getOlseraValue(tgl);
@@ -1000,7 +998,7 @@
       if (elKas) elKas.textContent = formatComma(kasPenjualan);
       if (elPeng) elPeng.textContent = formatComma(pengeluaran);
       if (elTotal) elTotal.textContent = formatComma(total);
-      if (elCashless) elCashless.textContent = formatComma(cashlessTotal);
+      if (elCashless) elCashless.textContent = formatComma(cashlessMurni);
       if (elTrf) elTrf.textContent = formatComma(transferBri);
       if (elCash) elCash.textContent = formatComma(cash);
       if (elLebih) elLebih.textContent = formatComma(kelebihanLabaBersih);
@@ -1017,7 +1015,7 @@
         { label: 'Pengeluaran Harian', id: 'ownerValPengeluaran', cls: 'text-rose-600 font-semibold', isInput: false },
         { label: 'Total', id: 'ownerValTotal', cls: 'text-slate-950 font-extrabold bg-slate-50', isInput: false },
         { label: 'Laba Bersih Olsera', id: 'ownerInputOlsera', cls: 'text-blue-800 font-bold', isInput: true },
-        { label: 'Cashless (QRIS + Debit + Kredit + Transfer)', id: 'ownerValCashless', cls: 'text-blue-700 font-semibold', isInput: false },
+        { label: 'Cashless (QRIS + Debit + Kredit)', id: 'ownerValCashless', cls: 'text-blue-700 font-semibold', isInput: false },
         { label: 'Transfer ke Kas BRI', id: 'ownerValTransferBri', cls: 'text-teal-700 font-semibold', isInput: false },
         { label: 'Cash', id: 'ownerValCash', cls: 'text-emerald-700 font-bold', isInput: false },
         { label: 'Kelebihan Laba Bersih (Trf ke Owner)', id: 'ownerValKelebihan', cls: 'text-amber-700 font-bold', isInput: false },
@@ -1038,6 +1036,53 @@
       `).join('');
 
       updateOwnerCalculations();
+    }
+
+    async function saveOwnerOlseraToSheet() {
+      const tgl = document.getElementById('tanggalInput').value;
+      const inputEl = document.getElementById('ownerInputOlsera');
+      const val = inputEl ? parseMoney(inputEl.value) : getOlseraValue(tgl);
+      const btn = document.getElementById('btnSubmitOlsera');
+      const banner = document.getElementById('statusBanner');
+
+      if (!tgl) {
+        alert('Pilih tanggal terlebih dahulu.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      banner.textContent = 'Menyimpan Laba Bersih Olsera ke Google Sheets...';
+
+      const payload = { tanggal: tgl, labaBersihOlsera: val };
+
+      try {
+        if (hasAppsScriptBridge()) {
+          const res = await new Promise((resolve, reject) => {
+            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).saveOwnerOlsera(payload);
+          });
+          banner.textContent = (res && res.message) ? res.message : 'Laba Bersih Olsera berhasil disimpan!';
+        } else {
+          await fetch(GAS_WEB_APP_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'saveOwnerOlsera', payload })
+          });
+          banner.textContent = 'Terkirim! Memperbarui Sheet...';
+          await new Promise(r => setTimeout(r, 1500));
+        }
+
+        const map = getOlseraMap();
+        map[tgl] = val;
+        localStorage.setItem(OLSERA_STORAGE_KEY, JSON.stringify(map));
+        await refreshAllData();
+      } catch (err) {
+        banner.textContent = 'Gagal menyimpan Olsera: ' + (err && err.message ? err.message : err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Submit Laba Bersih Olsera ke Sheet';
+      }
     }
 
     function fetchJsonp(url) {
@@ -1136,9 +1181,24 @@
       }
     }
 
-    // Inisialisasi awal
-    document.getElementById('tanggalInput').value = new Date().toISOString().slice(0, 10);
+    // Inisialisasi awal & dukungan parameter URL (?tab=review&date=2026-12-19&kasir=Riska)
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramDate = urlParams.get('date');
+    const paramTab = urlParams.get('tab');
+    const paramKasir = urlParams.get('kasir');
+
+    document.getElementById('tanggalInput').value = paramDate || new Date().toISOString().slice(0, 10);
     initDynamicInputs();
+
+    if (paramTab === 'review') {
+      if (paramKasir === 'Riska' || paramKasir === 'Risna') {
+        document.getElementById('reviewFilterKasir').value = paramKasir;
+      }
+      enterAppDirectly('review');
+    } else if (paramTab === 'owner') {
+      enterAppDirectly('owner');
+    }
+
     refreshAllData();
   </script>
 </body>
