@@ -17,15 +17,15 @@
     <div class="fixed inset-0 bg-gradient-to-b from-slate-950/70 via-blue-950/65 to-slate-950/80 backdrop-blur-[2px]"></div>
 
     <div class="relative z-10 bg-white/95 backdrop-blur-md rounded-3xl max-w-3xl w-full p-6 md:p-9 shadow-2xl border border-white/40 space-y-7">
-      <div class="text-center space-y-3">
-        <div class="inline-flex items-center justify-center bg-white px-5 py-3 rounded-2xl shadow-md border border-slate-200">
+      <div class="text-center space-y-3.5">
+        <div class="inline-flex items-center justify-center bg-white px-7 py-4 rounded-3xl shadow-md border border-slate-200">
           <img
             src="./logo-brastagi.jpeg"
             alt="Logo Brastagi Swalayan"
-            class="h-12 md:h-14 w-auto object-contain"
+            class="h-20 md:h-24 max-w-[280px] md:max-w-[340px] w-auto object-contain"
           />
         </div>
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <div class="inline-flex items-center gap-2 bg-blue-50 text-blue-800 px-3 py-1 rounded-full text-xs font-extrabold">
             <span>BRASTAGI SWALAYAN</span>
             <span>•</span>
@@ -159,12 +159,20 @@
       </div>
 
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">
-              Form Input Harian — <span id="activeKasirTitle" class="text-blue-700">Riska</span>
-            </h2>
-            <p class="text-xs text-slate-500">Ketik angka langsung otomatis berformat koma (contoh: <span class="font-semibold">200,000</span>).</p>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div class="flex items-center gap-3.5">
+            <img
+              id="activeKasirAvatar"
+              src="./riska.png"
+              alt="Foto Kasir Riska"
+              class="w-14 h-18 sm:w-16 sm:h-20 rounded-xl object-cover object-top border-2 border-blue-200 shadow-sm shrink-0 bg-slate-100"
+            />
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">
+                Form Input Harian — <span id="activeKasirTitle" class="text-blue-700">Riska</span>
+              </h2>
+              <p class="text-xs text-slate-500">Ketik angka langsung otomatis berformat koma (contoh: <span class="font-semibold">200,000</span>).</p>
+            </div>
           </div>
           <button type="button" onclick="switchMainTab('review')" class="text-xs font-bold text-blue-700 hover:underline self-start sm:self-auto">
             Buka Menu Review QRIS &amp; Card &rarr;
@@ -429,6 +437,10 @@
     const CHECK_STORAGE_KEY = 'BSW_REVIEW_CHECKS_V1';
     const OLSERA_STORAGE_KEY = 'BSW_OLSERA_NET_V1';
     const KASIR_PINS = { Riska: '2015', Risna: '3677' };
+    const KASIR_AVATARS = {
+      Riska: './riska.png',
+      Risna: './risna.png'
+    };
 
     let unlockedKasir = { Riska: false, Risna: false };
     let pendingKasirTarget = null;
@@ -567,6 +579,12 @@
       currentKasir = normalizeKasirLabel(kasirName) || 'Riska';
       document.getElementById('activeKasirTitle').textContent = currentKasir;
       document.getElementById('netKasirLabel').textContent = currentKasir;
+
+      const avatarEl = document.getElementById('activeKasirAvatar');
+      if (avatarEl) {
+        avatarEl.src = KASIR_AVATARS[currentKasir] || './riska.png';
+        avatarEl.alt = `Foto Kasir ${currentKasir}`;
+      }
 
       const isRiska = currentKasir === 'Riska';
       document.getElementById('subKasirRiska').className = isRiska
