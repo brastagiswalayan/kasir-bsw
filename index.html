@@ -158,7 +158,18 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-6">
+      <!-- Banner Kunci Mode Edit Tanggal Sebelumnya (Kasir) -->
+      <div id="kasirEditLockBanner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p class="text-sm font-extrabold text-amber-950">Mode Edit Terkunci (Tanggal Sebelum Hari Ini)</p>
+          <p id="kasirEditLockDesc" class="text-xs text-amber-800">Masukkan PIN Edit untuk mengubah data tanggal sebelumnya.</p>
+        </div>
+        <button id="btnUnlockKasirEdit" type="button" onclick="promptEditPin('kasir')" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow transition shrink-0">
+          Buka Mode Edit (PIN)
+        </button>
+      </div>
+
+      <div id="kasirFormCard" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3.5">
           <div class="flex items-center gap-3.5">
             <img
@@ -374,6 +385,17 @@
 
     <!-- TAB 3: RINCIAN KE OWNER (MEMANJANG KE BAWAH + SUMMARY PERIODE) -->
     <section id="tabOwner" class="hidden space-y-4">
+      <!-- Banner Kunci Mode Edit Owner -->
+      <div id="ownerEditLockBanner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p class="text-sm font-extrabold text-amber-950">Mode Edit Rincian Owner Terkunci</p>
+          <p id="ownerEditLockDesc" class="text-xs text-amber-800">Data tanggal sebelumnya atau yang sudah disubmit ke Sheet memerlukan PIN Edit untuk diubah.</p>
+        </div>
+        <button id="btnUnlockOwnerEdit" type="button" onclick="promptEditPin('owner')" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow transition shrink-0">
+          Buka Mode Edit (PIN)
+        </button>
+      </div>
+
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
@@ -384,7 +406,7 @@
             </p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="clearOwnerOlseraForDate()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            <button id="btnClearOlsera" type="button" onclick="clearOwnerOlseraForDate()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
               Kosongkan Olsera
             </button>
             <button type="button" onclick="refreshAllData()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">
@@ -522,8 +544,8 @@
   <div id="pinModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
       <div>
-        <h3 class="text-lg font-bold text-slate-800">Masukkan PIN Kasir</h3>
-        <p class="text-xs text-slate-500">Akses tab input untuk <span id="pinTargetKasir" class="font-bold text-blue-700">Riska</span>.</p>
+        <h3 id="pinModalTitle" class="text-lg font-bold text-slate-800">Masukkan PIN Kasir</h3>
+        <p id="pinModalDesc" class="text-xs text-slate-500">Akses tab input untuk <span id="pinTargetKasir" class="font-bold text-blue-700">Riska</span>.</p>
       </div>
       <div>
         <input id="pinInput" type="password" inputmode="numeric" maxlength="6" onkeydown="if(event.key==='Enter') submitPinModal()" placeholder="••••"
@@ -535,7 +557,7 @@
           Batal
         </button>
         <button type="button" onclick="submitPinModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white">
-          Buka Tab
+          Konfirmasi
         </button>
       </div>
     </div>
@@ -546,19 +568,154 @@
     const BANK_OPTIONS = ['BRI', 'BCA', 'Mandiri', 'BNI', 'BSI', 'Lainnya'];
     const CHECK_STORAGE_KEY = 'BSW_REVIEW_CHECKS_V1';
     const OLSERA_STORAGE_KEY = 'BSW_OLSERA_NET_V1';
+    const OWNER_SUBMITTED_KEY = 'BSW_OWNER_SUBMITTED_V1';
     const KASIR_PINS = { Riska: '2015', Risna: '3677' };
+    const EDIT_PIN = '2486';
     const KASIR_AVATARS = {
       Riska: './riska.png',
       Risna: './risna.png'
     };
 
     let unlockedKasir = { Riska: false, Risna: false };
+    let unlockedEditKeys = {};
+    let pinMode = 'kasir'; // 'kasir' | 'edit_kasir' | 'edit_owner'
     let pendingKasirTarget = null;
     let pendingTabAfterPin = 'kasir';
     let currentKasir = 'Riska';
     let kasirRecords = [];
     let ownerRecords = [];
     let draftByKey = {};
+
+    function getTodayDateKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function isPastDate(dateStr) {
+      const tgl = String(dateStr || '').slice(0, 10);
+      if (!tgl) return false;
+      return tgl < getTodayDateKey();
+    }
+
+    function getOwnerSubmittedMap() {
+      try {
+        return JSON.parse(localStorage.getItem(OWNER_SUBMITTED_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function markOwnerSubmitted(dateStr) {
+      const tgl = String(dateStr || '').slice(0, 10);
+      if (!tgl) return;
+      const map = getOwnerSubmittedMap();
+      map[tgl] = true;
+      localStorage.setItem(OWNER_SUBMITTED_KEY, JSON.stringify(map));
+    }
+
+    function isOwnerAlreadySubmitted(dateStr) {
+      const tgl = String(dateStr || '').slice(0, 10);
+      if (!tgl) return false;
+      const subMap = getOwnerSubmittedMap();
+      if (subMap[tgl]) return true;
+      const rec = ownerRecords.find(r => String(r.tanggal || '').slice(0, 10) === tgl);
+      if (!rec) return false;
+      const hasOlsera = rec.labaBersihOlsera !== '' && rec.labaBersihOlsera !== undefined && rec.labaBersihOlsera !== null;
+      const hasActivity = (Number(rec.kasPenjualan) || 0) > 0 || (Number(rec.cashless) || 0) > 0 || (Number(rec.transferBri) || 0) > 0;
+      return hasOlsera && hasActivity;
+    }
+
+    function needsEditPinForKasir(dateStr, kasirName) {
+      if (!isPastDate(dateStr)) return false;
+      const key = `kasir__${String(dateStr).slice(0, 10)}__${normalizeKey(kasirName)}`;
+      return !unlockedEditKeys[key];
+    }
+
+    function needsEditPinForOwner(dateStr) {
+      const tgl = String(dateStr || '').slice(0, 10);
+      const past = isPastDate(tgl);
+      const submitted = isOwnerAlreadySubmitted(tgl);
+      if (!past && !submitted) return { locked: false, reason: '' };
+      const key = `owner__${tgl}`;
+      if (unlockedEditKeys[key]) return { locked: false, reason: '' };
+      if (past && submitted) {
+        return { locked: true, reason: `Tanggal ${tgl} sudah lewat dan sudah pernah disubmit ke Google Sheet. Masukkan PIN 2486 untuk mengedit.` };
+      }
+      if (past) {
+        return { locked: true, reason: `Tanggal ${tgl} adalah tanggal sebelumnya. Masukkan PIN 2486 untuk mengedit.` };
+      }
+      return { locked: true, reason: `Tanggal ${tgl} sudah disubmit ke Google Sheet. Masukkan PIN 2486 untuk mengedit kembali.` };
+    }
+
+    function applyKasirEditLockState() {
+      const tgl = document.getElementById('tanggalInput').value;
+      const locked = needsEditPinForKasir(tgl, currentKasir);
+
+      const banner = document.getElementById('kasirEditLockBanner');
+      const desc = document.getElementById('kasirEditLockDesc');
+      const formCard = document.getElementById('kasirFormCard');
+      const btnSimpan = document.getElementById('btnSimpanSheet');
+
+      if (locked) {
+        banner.classList.remove('hidden');
+        desc.textContent = `Tanggal ${tgl} adalah tanggal sebelumnya. Masukkan PIN 2486 untuk mengedit data ${currentKasir}.`;
+        formCard.classList.add('opacity-75');
+      } else {
+        banner.classList.add('hidden');
+        formCard.classList.remove('opacity-75');
+      }
+
+      formCard.querySelectorAll('input, select').forEach(el => {
+        if (el.readOnly) return;
+        el.disabled = locked;
+      });
+      if (btnSimpan) btnSimpan.disabled = locked;
+    }
+
+    function applyOwnerEditLockState() {
+      const tgl = document.getElementById('tanggalInput').value;
+      const status = needsEditPinForOwner(tgl);
+
+      const banner = document.getElementById('ownerEditLockBanner');
+      const desc = document.getElementById('ownerEditLockDesc');
+      const inputOlsera = document.getElementById('ownerInputOlsera');
+      const btnSubmit = document.getElementById('btnSubmitOlsera');
+      const btnClear = document.getElementById('btnClearOlsera');
+
+      if (status.locked) {
+        banner.classList.remove('hidden');
+        desc.textContent = status.reason;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      if (inputOlsera) inputOlsera.disabled = status.locked;
+      if (btnSubmit) btnSubmit.disabled = status.locked;
+      if (btnClear) btnClear.disabled = status.locked;
+    }
+
+    function promptEditPin(targetScope) {
+      const tgl = document.getElementById('tanggalInput').value;
+      if (!tgl) return;
+      pinMode = targetScope === 'owner' ? 'edit_owner' : 'edit_kasir';
+      pendingKasirTarget = currentKasir;
+
+      document.getElementById('pinModalTitle').textContent = 'PIN Mode Edit Tanggal Sebelumnya';
+      document.getElementById('pinModalDesc').innerHTML =
+        targetScope === 'owner'
+          ? `Masukkan PIN Edit untuk membuka kunci Rincian Owner tanggal <span class="font-bold text-blue-700">${tgl}</span>.`
+          : `Masukkan PIN Edit untuk membuka kunci Inputan <span class="font-bold text-blue-700">${currentKasir}</span> tanggal <span class="font-bold text-blue-700">${tgl}</span>.`;
+
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinError').classList.add('hidden');
+      const modal = document.getElementById('pinModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('pinInput').focus(), 50);
+    }
 
     function normalizeKey(val) {
       return String(val || '').trim().toLowerCase();
@@ -647,8 +804,10 @@
         showMainApp(pendingTabAfterPin);
         return;
       }
+      pinMode = 'kasir';
       pendingKasirTarget = kasirName;
-      document.getElementById('pinTargetKasir').textContent = kasirName;
+      document.getElementById('pinModalTitle').textContent = 'Masukkan PIN Kasir';
+      document.getElementById('pinModalDesc').innerHTML = `Akses tab input untuk <span id="pinTargetKasir" class="font-bold text-blue-700">${kasirName}</span>.`;
       document.getElementById('pinInput').value = '';
       document.getElementById('pinError').classList.add('hidden');
       const modal = document.getElementById('pinModal');
@@ -666,6 +825,30 @@
 
     function submitPinModal() {
       const entered = String(document.getElementById('pinInput').value || '').trim();
+      const tgl = document.getElementById('tanggalInput').value;
+
+      if (pinMode === 'edit_kasir') {
+        if (entered === EDIT_PIN) {
+          unlockedEditKeys[`kasir__${tgl}__${normalizeKey(currentKasir)}`] = true;
+          closePinModal();
+          applyKasirEditLockState();
+        } else {
+          document.getElementById('pinError').classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (pinMode === 'edit_owner') {
+        if (entered === EDIT_PIN) {
+          unlockedEditKeys[`owner__${tgl}`] = true;
+          closePinModal();
+          applyOwnerEditLockState();
+        } else {
+          document.getElementById('pinError').classList.remove('hidden');
+        }
+        return;
+      }
+
       if (!pendingKasirTarget) return;
       if (entered === KASIR_PINS[pendingKasirTarget]) {
         unlockedKasir[pendingKasirTarget] = true;
@@ -681,6 +864,7 @@
 
     function lockKasirSession() {
       unlockedKasir = { Riska: false, Risna: false };
+      unlockedEditKeys = {};
       backToLandingKasir();
     }
 
@@ -775,6 +959,10 @@
     function clearOwnerOlseraForDate() {
       const tgl = document.getElementById('tanggalInput').value;
       if (!tgl) return;
+      if (needsEditPinForOwner(tgl).locked) {
+        promptEditPin('owner');
+        return;
+      }
       const map = getOlseraMap();
       delete map[tgl];
       localStorage.setItem(OLSERA_STORAGE_KEY, JSON.stringify(map));
@@ -869,6 +1057,7 @@
       document.getElementById('btnTabReview').className = tabName === 'review' ? activeCls : idleCls;
       document.getElementById('btnTabOwner').className = tabName === 'owner' ? activeCls : idleCls;
 
+      if (tabName === 'kasir') applyKasirEditLockState();
       if (tabName === 'review') renderReviewTab();
       if (tabName === 'owner') renderOwnerTable();
     }
@@ -1010,6 +1199,7 @@
       });
 
       recalcForm();
+      applyKasirEditLockState();
       if (!document.getElementById('tabReview').classList.contains('hidden')) {
         renderReviewTab();
       }
@@ -1236,7 +1426,7 @@
     }
 
     function syncSummaryRangeWithActiveDate() {
-      const active = document.getElementById('tanggalInput').value || new Date().toISOString().slice(0, 10);
+      const active = document.getElementById('tanggalInput').value || getTodayDateKey();
       const [y, m] = active.split('-');
       const lastDay = new Date(Number(y), Number(m), 0).getDate();
       document.getElementById('summaryStartDate').value = `${y}-${m}-01`;
@@ -1245,7 +1435,7 @@
     }
 
     function applySummaryPreset(preset) {
-      const active = document.getElementById('tanggalInput').value || new Date().toISOString().slice(0, 10);
+      const active = document.getElementById('tanggalInput').value || getTodayDateKey();
       const [y, m] = active.split('-');
       const lastDay = new Date(Number(y), Number(m), 0).getDate();
 
@@ -1386,19 +1576,24 @@
 
       updateOwnerCalculations();
       renderOwnerSummary();
+      applyOwnerEditLockState();
     }
 
     async function saveOwnerOlseraToSheet() {
       const tgl = document.getElementById('tanggalInput').value;
-      const inputEl = document.getElementById('ownerInputOlsera');
-      const val = inputEl ? parseMoney(inputEl.value) : getOlseraValue(tgl);
-      const btn = document.getElementById('btnSubmitOlsera');
-      const banner = document.getElementById('statusBanner');
-
       if (!tgl) {
         alert('Pilih tanggal terlebih dahulu.');
         return;
       }
+      if (needsEditPinForOwner(tgl).locked) {
+        promptEditPin('owner');
+        return;
+      }
+
+      const inputEl = document.getElementById('ownerInputOlsera');
+      const val = inputEl ? parseMoney(inputEl.value) : getOlseraValue(tgl);
+      const btn = document.getElementById('btnSubmitOlsera');
+      const banner = document.getElementById('statusBanner');
 
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
@@ -1426,12 +1621,15 @@
         const map = getOlseraMap();
         map[tgl] = val;
         localStorage.setItem(OLSERA_STORAGE_KEY, JSON.stringify(map));
+        markOwnerSubmitted(tgl);
+        delete unlockedEditKeys[`owner__${tgl}`];
         await refreshAllData();
       } catch (err) {
         banner.textContent = 'Gagal menyimpan Olsera: ' + (err && err.message ? err.message : err);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Submit Laba Bersih Olsera ke Sheet';
+        applyOwnerEditLockState();
       }
     }
 
@@ -1471,6 +1669,10 @@
         alert('Silakan pilih tanggal laporan terlebih dahulu.');
         return;
       }
+      if (needsEditPinForKasir(payload.tanggal, payload.kasir)) {
+        promptEditPin('kasir');
+        return;
+      }
 
       const btn = document.getElementById('btnSimpanSheet');
       const banner = document.getElementById('statusBanner');
@@ -1502,6 +1704,7 @@
       } finally {
         btn.disabled = false;
         btn.textContent = 'Simpan ke Google Sheet';
+        applyKasirEditLockState();
       }
     }
 
@@ -1536,7 +1739,7 @@
     const paramTab = urlParams.get('tab');
     const paramKasir = urlParams.get('kasir');
 
-    document.getElementById('tanggalInput').value = paramDate || new Date().toISOString().slice(0, 10);
+    document.getElementById('tanggalInput').value = paramDate || getTodayDateKey();
     initDynamicInputs();
     syncSummaryRangeWithActiveDate();
 
