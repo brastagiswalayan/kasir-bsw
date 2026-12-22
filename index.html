@@ -642,12 +642,12 @@
       const key = `owner__${tgl}`;
       if (unlockedEditKeys[key]) return { locked: false, reason: '' };
       if (past && submitted) {
-        return { locked: true, reason: `Tanggal ${tgl} sudah lewat dan sudah pernah disubmit ke Google Sheet. Masukkan PIN 2486 untuk mengedit.` };
+        return { locked: true, reason: `Tanggal ${tgl} sudah lewat dan sudah pernah disubmit ke Google Sheet. Masukkan PIN Edit untuk mengedit.` };
       }
       if (past) {
-        return { locked: true, reason: `Tanggal ${tgl} adalah tanggal sebelumnya. Masukkan PIN 2486 untuk mengedit.` };
+        return { locked: true, reason: `Tanggal ${tgl} adalah tanggal sebelumnya. Masukkan PIN Edit untuk mengedit.` };
       }
-      return { locked: true, reason: `Tanggal ${tgl} sudah disubmit ke Google Sheet. Masukkan PIN 2486 untuk mengedit kembali.` };
+      return { locked: true, reason: `Tanggal ${tgl} sudah disubmit ke Google Sheet. Masukkan PIN Edit untuk mengedit kembali.` };
     }
 
     function applyKasirEditLockState() {
@@ -661,7 +661,7 @@
 
       if (locked) {
         banner.classList.remove('hidden');
-        desc.textContent = `Tanggal ${tgl} adalah tanggal sebelumnya. Masukkan PIN 2486 untuk mengedit data ${currentKasir}.`;
+        desc.textContent = `Tanggal ${tgl} adalah tanggal sebelumnya. Masukkan PIN Edit untuk mengedit data ${currentKasir}.`;
         formCard.classList.add('opacity-75');
       } else {
         banner.classList.add('hidden');
