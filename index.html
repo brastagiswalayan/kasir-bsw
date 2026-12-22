@@ -9,7 +9,6 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen">
   <!-- LAYAR AWAL: PILIH KASIR (RISKA / RISNA) -->
   <div id="landingKasirScreen" class="min-h-screen relative flex items-center justify-center p-4 md:p-8 overflow-x-hidden">
-    <!-- Background Tampak Depan Brastagi -->
     <div
       class="fixed inset-0 bg-cover bg-center scale-105"
       style="background-image: url('./brastagi.png');"
@@ -93,7 +92,6 @@
 
   <!-- APLIKASI UTAMA -->
   <div id="mainAppContainer" class="hidden max-w-6xl mx-auto p-4 md:p-6 space-y-5">
-    <!-- Header -->
     <header class="bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-800 text-white rounded-2xl p-5 shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div class="flex items-center gap-3.5">
         <div class="bg-white p-2 rounded-xl shadow shrink-0">
@@ -106,7 +104,7 @@
             <span>KASIR BSW</span>
           </div>
           <h1 class="text-xl md:text-2xl font-bold tracking-tight">Laporan Kasir &amp; Rincian ke Owner</h1>
-          <p class="text-blue-100 text-xs md:text-sm">Terhubung ke Google Sheets (<span class="font-semibold">INPUT_KASIR</span> &amp; <span class="font-semibold">RINCIAN_OWNER</span>)</p>
+          <p class="text-blue-100 text-xs md:text-sm">Terhubung ke Google Sheets (<span class="font-semibold">INPUT_KASIR</span>, <span class="font-semibold">RINCIAN_OWNER</span> &amp; <span class="font-semibold">REVIEW_CHECKS</span>)</p>
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -122,7 +120,6 @@
       </div>
     </header>
 
-    <!-- Bar Tanggal Global -->
     <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div class="flex flex-wrap items-center gap-3">
         <label for="tanggalInput" class="text-sm font-bold text-slate-700">Tanggal Laporan:</label>
@@ -163,7 +160,6 @@
         </div>
       </div>
 
-      <!-- Banner Kunci Mode Edit Tanggal Sebelumnya (Kasir) -->
       <div id="kasirEditLockBanner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <p class="text-sm font-extrabold text-amber-950">Mode Edit Terkunci (Tanggal Sebelum Hari Ini)</p>
@@ -187,7 +183,7 @@
               <h2 class="text-lg font-bold text-slate-800">
                 Form Input Harian — <span id="activeKasirTitle" class="text-blue-700">Riska</span>
               </h2>
-              <p class="text-xs text-slate-500">Ketik angka langsung otomatis berformat koma (contoh: <span class="font-semibold">200,000</span>). Draft tersimpan otomatis walau halaman di-refresh.</p>
+              <p class="text-xs text-slate-500">Draft tersimpan otomatis walau halaman di-refresh. Tetap klik Simpan ke Google Sheet agar muncul di komputer kasir lain.</p>
             </div>
           </div>
           <div class="flex items-center gap-3 self-start sm:self-auto">
@@ -321,8 +317,8 @@
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <h2 class="text-lg font-bold text-slate-800">Review QRIS &amp; Debit/Credit Card</h2>
-            <p class="text-xs text-slate-500">Daftar diurutkan: <span class="font-bold text-slate-700">QRIS terlebih dahulu</span> (&lt;100rb &amp; &ge;100rb), baru <span class="font-bold text-slate-700">Debit &amp; Credit Card</span> (nominal hasil +1%).</p>
+            <h2 class="text-lg font-bold text-slate-800">Review QRIS &amp; Debit/Credit Card (Riska &amp; Risna)</h2>
+            <p class="text-xs text-slate-500">Menampilkan seluruh data QRIS, Debit, dan Kredit kedua kasir dari Google Sheet (tidak perlu login kasir lain). Centang ikut tersinkron lintas komputer.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <select id="reviewFilterKasir" onchange="renderReviewTab()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
@@ -393,9 +389,8 @@
       </div>
     </section>
 
-    <!-- TAB 3: RINCIAN KE OWNER (MEMANJANG KE BAWAH + SUMMARY PERIODE) -->
+    <!-- TAB 3: RINCIAN KE OWNER -->
     <section id="tabOwner" class="hidden space-y-4">
-      <!-- Banner Kunci Mode Edit Owner -->
       <div id="ownerEditLockBanner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <p class="text-sm font-extrabold text-amber-950">Mode Edit Rincian Owner Terkunci</p>
@@ -438,7 +433,6 @@
         </div>
       </div>
 
-      <!-- SUMMARY PERIODE (RENTANG TANGGAL) -->
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 border-b border-slate-100 pb-4">
           <div class="space-y-1">
@@ -550,7 +544,7 @@
     </section>
   </div>
 
-  <!-- Modal PIN Kasir -->
+  <!-- Modal PIN -->
   <div id="pinModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
       <div>
@@ -589,12 +583,13 @@
 
     let unlockedKasir = { Riska: false, Risna: false };
     let unlockedEditKeys = {};
-    let pinMode = 'kasir'; // 'kasir' | 'edit_kasir' | 'edit_owner'
+    let pinMode = 'kasir';
     let pendingKasirTarget = null;
     let pendingTabAfterPin = 'kasir';
     let currentKasir = 'Riska';
     let kasirRecords = [];
     let ownerRecords = [];
+    let remoteCheckMap = {};
     let draftByKey = loadPersistedDrafts();
 
     function loadPersistedDrafts() {
@@ -609,9 +604,7 @@
     function persistDrafts() {
       try {
         localStorage.setItem(KASIR_DRAFT_STORAGE_KEY, JSON.stringify(draftByKey));
-      } catch (e) {
-        // Abaikan jika quota penuh
-      }
+      } catch (e) {}
     }
 
     function getDraftKey(tanggal, kasir) {
@@ -958,22 +951,68 @@
       }
     }
 
+    function getMergedCheckMapForDate(tgl) {
+      const localMap = (getCheckMap()[tgl]) || {};
+      const sheetMap = remoteCheckMap[tgl] || {};
+      return { ...sheetMap, ...localMap };
+    }
+
+    async function syncReviewCheckToSheet(dateStr, itemKey, checked) {
+      const payload = { tanggal: dateStr, itemKey, checked };
+      try {
+        if (hasAppsScriptBridge()) {
+          await new Promise((resolve, reject) => {
+            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).saveReviewCheck(payload);
+          });
+        } else {
+          await fetch(GAS_WEB_APP_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'saveReviewCheck', payload })
+          });
+        }
+      } catch (e) {}
+    }
+
     function setCheckState(dateStr, itemKey, checked) {
       const map = getCheckMap();
       if (!map[dateStr]) map[dateStr] = {};
       if (checked) map[dateStr][itemKey] = true;
       else delete map[dateStr][itemKey];
       localStorage.setItem(CHECK_STORAGE_KEY, JSON.stringify(map));
+
+      if (!remoteCheckMap[dateStr]) remoteCheckMap[dateStr] = {};
+      if (checked) remoteCheckMap[dateStr][itemKey] = true;
+      else delete remoteCheckMap[dateStr][itemKey];
+
       renderReviewTab();
+      syncReviewCheckToSheet(dateStr, itemKey, checked);
     }
 
-    function clearChecksForDate() {
+    async function clearChecksForDate() {
       const tgl = document.getElementById('tanggalInput').value;
       if (!tgl) return;
       const map = getCheckMap();
       delete map[tgl];
       localStorage.setItem(CHECK_STORAGE_KEY, JSON.stringify(map));
+      delete remoteCheckMap[tgl];
       renderReviewTab();
+
+      try {
+        if (hasAppsScriptBridge()) {
+          await new Promise((resolve, reject) => {
+            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).clearReviewChecksForDate({ tanggal: tgl });
+          });
+        } else {
+          await fetch(GAS_WEB_APP_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'clearReviewChecksForDate', payload: { tanggal: tgl } })
+          });
+        }
+      } catch (e) {}
     }
 
     function getOlseraMap() {
@@ -1111,7 +1150,10 @@
       document.getElementById('btnTabOwner').className = tabName === 'owner' ? activeCls : idleCls;
 
       if (tabName === 'kasir') applyKasirEditLockState();
-      if (tabName === 'review') renderReviewTab();
+      if (tabName === 'review') {
+        renderReviewTab();
+        refreshAllData();
+      }
       if (tabName === 'owner') renderOwnerTable();
     }
 
@@ -1367,14 +1409,13 @@
     }
 
     function renderReviewTab() {
-      saveCurrentFormToDraft();
       const tgl = document.getElementById('tanggalInput').value;
       const filterKasir = document.getElementById('reviewFilterKasir').value;
       const filterJenis = document.getElementById('reviewFilterJenis').value;
       const filterStatus = document.getElementById('reviewFilterStatus').value;
 
       const allItems = buildReviewItems(tgl);
-      const checkMap = (getCheckMap()[tgl]) || {};
+      const checkMap = getMergedCheckMapForDate(tgl);
 
       const totalQris = allItems.filter(x => x.jenisKey.startsWith('QRIS')).reduce((s, x) => s + x.amount, 0);
       const totalCard = allItems.filter(x => x.jenisKey === 'DEBIT' || x.jenisKey === 'KREDIT').reduce((s, x) => s + x.amount, 0);
@@ -1804,6 +1845,7 @@
 
         kasirRecords = (data && data.kasirData) ? data.kasirData : [];
         ownerRecords = (data && data.ownerData) ? data.ownerData : [];
+        remoteCheckMap = (data && data.reviewChecks) ? data.reviewChecks : {};
         banner.textContent = 'Tersinkron dengan Google Sheets';
         onDateChange();
         renderOwnerTable();
@@ -1817,6 +1859,14 @@
     window.addEventListener('beforeunload', () => {
       saveCurrentFormToDraft();
     });
+
+    // Auto-sync ringan tiap 30 detik khusus saat tab Review terbuka
+    setInterval(() => {
+      const reviewTab = document.getElementById('tabReview');
+      if (reviewTab && !reviewTab.classList.contains('hidden')) {
+        refreshAllData();
+      }
+    }, 30000);
 
     const urlParams = new URLSearchParams(window.location.search);
     const paramDate = urlParams.get('date');
