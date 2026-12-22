@@ -134,7 +134,12 @@
           Ganti Kasir (Awal)
         </button>
       </div>
-      <span id="statusBanner" class="text-xs font-semibold text-slate-500">Siap digunakan</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="draftBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+          Draft tersimpan otomatis di browser
+        </span>
+        <span id="statusBanner" class="text-xs font-semibold text-slate-500">Siap digunakan</span>
+      </div>
     </div>
 
     <!-- TAB 1: INPUTAN KASIR -->
@@ -182,12 +187,17 @@
               <h2 class="text-lg font-bold text-slate-800">
                 Form Input Harian — <span id="activeKasirTitle" class="text-blue-700">Riska</span>
               </h2>
-              <p class="text-xs text-slate-500">Ketik angka langsung otomatis berformat koma (contoh: <span class="font-semibold">200,000</span>).</p>
+              <p class="text-xs text-slate-500">Ketik angka langsung otomatis berformat koma (contoh: <span class="font-semibold">200,000</span>). Draft tersimpan otomatis walau halaman di-refresh.</p>
             </div>
           </div>
-          <button type="button" onclick="switchMainTab('review')" class="text-xs font-bold text-blue-700 hover:underline self-start sm:self-auto">
-            Buka Menu Review QRIS &amp; Card &rarr;
-          </button>
+          <div class="flex items-center gap-3 self-start sm:self-auto">
+            <button type="button" onclick="discardDraftForCurrent()" class="text-xs font-bold text-rose-700 hover:underline">
+              Hapus Draft Lokal
+            </button>
+            <button type="button" onclick="switchMainTab('review')" class="text-xs font-bold text-blue-700 hover:underline">
+              Buka Menu Review QRIS &amp; Card &rarr;
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -569,6 +579,7 @@
     const CHECK_STORAGE_KEY = 'BSW_REVIEW_CHECKS_V1';
     const OLSERA_STORAGE_KEY = 'BSW_OLSERA_NET_V1';
     const OWNER_SUBMITTED_KEY = 'BSW_OWNER_SUBMITTED_V1';
+    const KASIR_DRAFT_STORAGE_KEY = 'BSW_KASIR_DRAFTS_V1';
     const KASIR_PINS = { Riska: '2015', Risna: '3677' };
     const EDIT_PIN = '2486';
     const KASIR_AVATARS = {
@@ -584,7 +595,49 @@
     let currentKasir = 'Riska';
     let kasirRecords = [];
     let ownerRecords = [];
-    let draftByKey = {};
+    let draftByKey = loadPersistedDrafts();
+
+    function loadPersistedDrafts() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(KASIR_DRAFT_STORAGE_KEY) || '{}');
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function persistDrafts() {
+      try {
+        localStorage.setItem(KASIR_DRAFT_STORAGE_KEY, JSON.stringify(draftByKey));
+      } catch (e) {
+        // Abaikan jika quota penuh
+      }
+    }
+
+    function getDraftKey(tanggal, kasir) {
+      return `${String(tanggal || '').slice(0, 10)}__${normalizeKey(kasir)}`;
+    }
+
+    function hasDraftFor(tanggal, kasir) {
+      return !!draftByKey[getDraftKey(tanggal, kasir)];
+    }
+
+    function updateDraftBadge() {
+      const tgl = document.getElementById('tanggalInput').value;
+      const badge = document.getElementById('draftBadge');
+      if (!badge) return;
+      badge.classList.toggle('hidden', !hasDraftFor(tgl, currentKasir));
+    }
+
+    function discardDraftForCurrent() {
+      const tgl = document.getElementById('tanggalInput').value;
+      const kasir = currentKasir;
+      if (!hasDraftFor(tgl, kasir)) return;
+      if (!confirm(`Hapus draft lokal ${kasir} tanggal ${tgl} dan muat ulang data dari Sheet?`)) return;
+      delete draftByKey[getDraftKey(tgl, kasir)];
+      persistDrafts();
+      onDateChange();
+    }
 
     function getTodayDateKey() {
       const now = new Date();
@@ -1062,6 +1115,18 @@
       if (tabName === 'owner') renderOwnerTable();
     }
 
+    function hasAnyInputValue(p) {
+      if (!p) return false;
+      if (p.penjualan || p.pengeluaran || p.uangLebih) return true;
+      const d = p.detail || {};
+      if ((d.qrisUnderArr || []).some(v => Number(v) > 0)) return true;
+      if ((d.qrisOverArr || []).some(v => Number(v) > 0)) return true;
+      if ((d.debitArr || []).some(r => Number(r && r.amount) > 0)) return true;
+      if ((d.kreditArr || []).some(r => Number(r && r.amount) > 0)) return true;
+      if ((d.transferArr || []).some(v => Number(v) > 0)) return true;
+      return false;
+    }
+
     function collectPayload() {
       const tanggal = document.getElementById('tanggalInput').value;
       const penjualan = parseMoney(document.getElementById('penjualanInput').value);
@@ -1112,6 +1177,7 @@
         totalKredit,
         totalTransfer,
         netKasir,
+        updatedAt: Date.now(),
         detail: { qrisUnderArr, qrisOverArr, debitArr, kreditArr, transferArr }
       };
     }
@@ -1119,19 +1185,30 @@
     function saveCurrentFormToDraft() {
       const p = collectPayload();
       if (!p.tanggal) return;
-      draftByKey[`${p.tanggal}__${normalizeKey(p.kasir)}`] = p;
+      const key = getDraftKey(p.tanggal, p.kasir);
+      if (hasAnyInputValue(p)) {
+        draftByKey[key] = p;
+      } else {
+        delete draftByKey[key];
+      }
+      persistDrafts();
+      updateDraftBadge();
     }
 
     function getRecordFor(tanggal, kasir) {
-      const tKey = String(tanggal || '').slice(0, 10);
-      const kKey = normalizeKey(kasir);
-      if (draftByKey[`${tKey}__${kKey}`]) {
-        return draftByKey[`${tKey}__${kKey}`];
-      }
-      return kasirRecords.find(r =>
-        String(r.tanggal || '').slice(0, 10) === tKey &&
-        normalizeKey(r.kasir) === kKey
+      const key = getDraftKey(tanggal, kasir);
+      const draft = draftByKey[key];
+      const sheetRec = kasirRecords.find(r =>
+        String(r.tanggal || '').slice(0, 10) === String(tanggal || '').slice(0, 10) &&
+        normalizeKey(r.kasir) === normalizeKey(kasir)
       ) || null;
+
+      if (draft && sheetRec) {
+        const sheetTs = Number(sheetRec.updatedAt || sheetRec.timestamp || 0);
+        const draftTs = Number(draft.updatedAt || 0);
+        return draftTs >= sheetTs ? draft : sheetRec;
+      }
+      return draft || sheetRec;
     }
 
     function recalcForm() {
@@ -1163,6 +1240,7 @@
       document.getElementById('badgeNetRiska').textContent = formatComma(riskaNet);
       document.getElementById('badgeNetRisna').textContent = formatComma(risnaNet);
       document.getElementById('totalBersihKeduaKasir').textContent = formatRpComma(riskaNet + risnaNet);
+      updateDraftBadge();
     }
 
     function onDateChange() {
@@ -1697,7 +1775,8 @@
           await new Promise(r => setTimeout(r, 1500));
         }
 
-        delete draftByKey[`${payload.tanggal}__${normalizeKey(payload.kasir)}`];
+        delete draftByKey[getDraftKey(payload.tanggal, payload.kasir)];
+        persistDrafts();
         await refreshAllData();
       } catch (err) {
         banner.textContent = 'Gagal menyimpan: ' + (err && err.message ? err.message : err);
@@ -1705,6 +1784,7 @@
         btn.disabled = false;
         btn.textContent = 'Simpan ke Google Sheet';
         applyKasirEditLockState();
+        updateDraftBadge();
       }
     }
 
@@ -1734,6 +1814,10 @@
       }
     }
 
+    window.addEventListener('beforeunload', () => {
+      saveCurrentFormToDraft();
+    });
+
     const urlParams = new URLSearchParams(window.location.search);
     const paramDate = urlParams.get('date');
     const paramTab = urlParams.get('tab');
@@ -1742,6 +1826,7 @@
     document.getElementById('tanggalInput').value = paramDate || getTodayDateKey();
     initDynamicInputs();
     syncSummaryRangeWithActiveDate();
+    onDateChange();
 
     if (paramTab === 'review') {
       const normalizedKasir = normalizeKasirLabel(paramKasir);
