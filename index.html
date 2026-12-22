@@ -11,7 +11,7 @@
   <div id="landingKasirScreen" class="min-h-screen relative flex items-center justify-center p-4 md:p-8 overflow-x-hidden">
     <div
       class="fixed inset-0 bg-cover bg-center scale-105"
-      style="background-image: ('./brastagi.png');"
+      style="background-image: url('./brastagi.png');"
     ></div>
     <div class="fixed inset-0 bg-gradient-to-b from-slate-950/70 via-blue-950/65 to-slate-950/80 backdrop-blur-[2px]"></div>
 
@@ -589,6 +589,7 @@
     let currentKasir = 'Riska';
     let kasirRecords = [];
     let ownerRecords = [];
+    let inputKasirSummary = [];
     let remoteCheckMap = {};
     let draftByKey = loadPersistedDrafts();
 
@@ -1756,30 +1757,48 @@
       return new Promise((resolve, reject) => {
         const cbName = 'bswCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
         const script = document.createElement('script');
+        let settled = false;
         const timeout = setTimeout(() => {
+          if (settled) return;
+          settled = true;
           cleanup();
           reject(new Error('Timeout memuat data dari Google Sheets'));
         }, 15000);
 
         function cleanup() {
           clearTimeout(timeout);
-          delete window[cbName];
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
           if (script.parentNode) script.parentNode.removeChild(script);
         }
 
         window[cbName] = (data) => {
+          if (settled) return;
+          settled = true;
           cleanup();
           resolve(data);
         };
 
         const sep = url.includes('?') ? '&' : '?';
-        script.src = `${url}${sep}action=getAllData&callback=${cbName}`;
+        script.src = `${url}${sep}action=getAllData&callback=${cbName}&_t=${Date.now()}`;
         script.onerror = () => {
+          if (settled) return;
+          settled = true;
           cleanup();
           reject(new Error('Gagal memuat script JSONP'));
         };
         document.body.appendChild(script);
       });
+    }
+
+    async function fetchAllDataFromGas(url) {
+      try {
+        return await fetchJsonp(url);
+      } catch (jsonpErr) {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}action=getAllData&_t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status} (${jsonpErr.message})`);
+        return await res.json();
+      }
     }
 
     async function saveKasirToSheet() {
@@ -1840,11 +1859,16 @@
             google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getAllData();
           });
         } else {
-          data = await fetchJsonp(GAS_WEB_APP_URL);
+          data = await fetchAllDataFromGas(GAS_WEB_APP_URL);
+        }
+
+        if (data && data.status === 'error') {
+          throw new Error(data.message || 'Respons error dari Apps Script');
         }
 
         kasirRecords = (data && data.kasirData) ? data.kasirData : [];
         ownerRecords = (data && data.ownerData) ? data.ownerData : [];
+        inputKasirSummary = (data && data.inputKasir) ? data.inputKasir : [];
         remoteCheckMap = (data && data.reviewChecks) ? data.reviewChecks : {};
         banner.textContent = 'Tersinkron dengan Google Sheets';
         onDateChange();
@@ -1860,7 +1884,6 @@
       saveCurrentFormToDraft();
     });
 
-    // Auto-sync ringan tiap 30 detik khusus saat tab Review terbuka
     setInterval(() => {
       const reviewTab = document.getElementById('tabReview');
       if (reviewTab && !reviewTab.classList.contains('hidden')) {
