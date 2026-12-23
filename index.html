@@ -104,7 +104,7 @@
             <span>KASIR BSW</span>
           </div>
           <h1 class="text-xl md:text-2xl font-bold tracking-tight">Laporan Kasir &amp; Rincian ke Owner</h1>
-          <p class="text-blue-100 text-xs md:text-sm">Terhubung ke Google Sheets (<span class="font-semibold">INPUT_KASIR</span>, <span class="font-semibold">RINCIAN_OWNER</span> &amp; <span class="font-semibold">REVIEW_CHECKS</span>)</p>
+          <p class="text-blue-100 text-xs md:text-sm">Terhubung ke Google Sheets (<span class="font-semibold">INPUT_KASIR</span>, <span class="font-semibold">DRAFT_CASHLESS</span>, <span class="font-semibold">RINCIAN_OWNER</span> &amp; <span class="font-semibold">REVIEW_CHECKS</span>)</p>
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -183,7 +183,7 @@
               <h2 class="text-lg font-bold text-slate-800">
                 Form Input Harian — <span id="activeKasirTitle" class="text-blue-700">Riska</span>
               </h2>
-              <p class="text-xs text-slate-500">Draft tersimpan otomatis walau halaman di-refresh. Tetap klik Simpan ke Google Sheet agar muncul di komputer kasir lain.</p>
+              <p class="text-xs text-slate-500">Gunakan <b>Simpan Sementara QRIS/Card</b> agar kasir lain bisa review lebih dulu; saat tutup kasir klik <b>Simpan ke Google Sheet</b> untuk menimpa final.</p>
             </div>
           </div>
           <div class="flex items-center gap-3 self-start sm:self-auto">
@@ -297,9 +297,14 @@
             </p>
             <p id="netKasirValue" class="text-2xl font-extrabold text-emerald-400">0</p>
           </div>
-          <button id="btnSimpanSheet" type="button" onclick="saveKasirToSheet()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-[0.99] text-white font-bold px-6 py-3 rounded-xl shadow-md transition">
-            Simpan ke Google Sheet
-          </button>
+          <div class="flex flex-wrap gap-2.5">
+            <button id="btnSaveDraftCashless" type="button" onclick="saveDraftCashlessToSheet()" class="bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold px-5 py-3 rounded-xl shadow-md transition">
+              Simpan Sementara QRIS/Card
+            </button>
+            <button id="btnSimpanSheet" type="button" onclick="saveKasirToSheet()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-[0.99] text-white font-bold px-6 py-3 rounded-xl shadow-md transition">
+              Simpan ke Google Sheet
+            </button>
+          </div>
         </div>
 
         <div class="bg-fuchsia-50 border-2 border-fuchsia-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -318,7 +323,7 @@
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 class="text-lg font-bold text-slate-800">Review QRIS &amp; Debit/Credit Card (Riska &amp; Risna)</h2>
-            <p class="text-xs text-slate-500">Menampilkan seluruh data QRIS, Debit, dan Kredit kedua kasir dari Google Sheet (tidak perlu login kasir lain). Centang ikut tersinkron lintas komputer.</p>
+            <p class="text-xs text-slate-500">Membaca data final (<span class="font-semibold">INPUT_KASIR</span>) atau simpan sementara (<span class="font-semibold">DRAFT_CASHLESS</span>) kedua kasir tanpa perlu login kasir lain. Data final otomatis menimpa simpan sementara.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <select id="reviewFilterKasir" onchange="renderReviewTab()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white">
@@ -569,7 +574,7 @@
 
   <script>
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyWIKOkpixoCsph6hdBj1re_WqN6hUzD9-ZGxIkBEvjAqDGAQk5ICFKVw4wgcHsEViL/exec';
-    const BANK_OPTIONS = ['BRI', 'BCA', 'Mandiri', 'BNI', 'BSI', 'Lainnya'];
+    const BANK_OPTIONS = ['BRI', 'BCA', 'Mandiri', 'BNI', 'CITI', 'BSI', 'Lainnya'];
     const CHECK_STORAGE_KEY = 'BSW_REVIEW_CHECKS_V1';
     const OLSERA_STORAGE_KEY = 'BSW_OLSERA_NET_V1';
     const OWNER_SUBMITTED_KEY = 'BSW_OWNER_SUBMITTED_V1';
@@ -588,6 +593,7 @@
     let pendingTabAfterPin = 'kasir';
     let currentKasir = 'Riska';
     let kasirRecords = [];
+    let draftCashlessRecords = [];
     let ownerRecords = [];
     let inputKasirSummary = [];
     let remoteCheckMap = {};
@@ -705,6 +711,7 @@
       const desc = document.getElementById('kasirEditLockDesc');
       const formCard = document.getElementById('kasirFormCard');
       const btnSimpan = document.getElementById('btnSimpanSheet');
+      const btnDraft = document.getElementById('btnSaveDraftCashless');
 
       if (locked) {
         banner.classList.remove('hidden');
@@ -720,6 +727,7 @@
         el.disabled = locked;
       });
       if (btnSimpan) btnSimpan.disabled = locked;
+      if (btnDraft) btnDraft.disabled = locked;
     }
 
     function applyOwnerEditLockState() {
@@ -1334,9 +1342,19 @@
       const cardItems = [];
 
       ['Riska', 'Risna'].forEach(kasir => {
-        const rec = getRecordFor(tgl, kasir);
+        const finalRec = kasirRecords.find(r =>
+          String(r.tanggal || '').slice(0, 10) === String(tgl || '').slice(0, 10) &&
+          normalizeKey(r.kasir) === normalizeKey(kasir)
+        ) || null;
+        const sheetDraft = draftCashlessRecords.find(r =>
+          String(r.tanggal || '').slice(0, 10) === String(tgl || '').slice(0, 10) &&
+          normalizeKey(r.kasir) === normalizeKey(kasir)
+        ) || null;
+        const rec = finalRec || sheetDraft || getRecordFor(tgl, kasir);
         if (!rec || !rec.detail) return;
+
         const kasirLabel = normalizeKasirLabel(rec.kasir || kasir);
+        const sourceTag = finalRec ? 'Final' : (sheetDraft ? 'Draft' : 'Lokal');
         const d = rec.detail;
 
         (d.qrisUnderArr || []).forEach((amt, idx) => {
@@ -1344,6 +1362,7 @@
             qrisItems.push({
               id: `${kasirLabel}_QRIS_UNDER_${idx + 1}`,
               kasir: kasirLabel,
+              sourceTag,
               jenisKey: 'QRIS_UNDER',
               jenisLabel: 'QRIS < 100rb',
               baris: `#${idx + 1}`,
@@ -1359,6 +1378,7 @@
             qrisItems.push({
               id: `${kasirLabel}_QRIS_OVER_${idx + 1}`,
               kasir: kasirLabel,
+              sourceTag,
               jenisKey: 'QRIS_OVER',
               jenisLabel: 'QRIS >= 100rb',
               baris: `#${idx + 1}`,
@@ -1377,6 +1397,7 @@
             cardItems.push({
               id: `${kasirLabel}_DEBIT_${idx + 1}`,
               kasir: kasirLabel,
+              sourceTag,
               jenisKey: 'DEBIT',
               jenisLabel: 'Debit Card',
               baris: `Debit ${idx + 1}`,
@@ -1395,6 +1416,7 @@
             cardItems.push({
               id: `${kasirLabel}_KREDIT_${idx + 1}`,
               kasir: kasirLabel,
+              sourceTag,
               jenisKey: 'KREDIT',
               jenisLabel: 'Credit Card',
               baris: `Kredit ${idx + 1}`,
@@ -1452,12 +1474,17 @@
 
       tbody.innerHTML = filtered.map(item => {
         const checked = !!checkMap[item.id];
+        const tagBadge = item.sourceTag === 'Draft'
+          ? '<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">Draft</span>'
+          : (item.sourceTag === 'Final'
+            ? '<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">Final</span>'
+            : '');
         return `
           <tr class="${checked ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}">
             <td class="p-2.5 border border-slate-200 text-center">
               <input type="checkbox" ${checked ? 'checked' : ''} onchange="setCheckState('${tgl}', '${item.id}', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
             </td>
-            <td class="p-2.5 border border-slate-200 font-semibold">${item.kasir}</td>
+            <td class="p-2.5 border border-slate-200 font-semibold">${item.kasir}${tagBadge}</td>
             <td class="p-2.5 border border-slate-200">${item.jenisLabel}</td>
             <td class="p-2.5 border border-slate-200 text-slate-600">${item.baris}</td>
             <td class="p-2.5 border border-slate-200">${item.bank}</td>
@@ -1801,6 +1828,59 @@
       }
     }
 
+    async function saveDraftCashlessToSheet() {
+      const payload = collectPayload();
+      if (!payload.tanggal) {
+        alert('Silakan pilih tanggal laporan terlebih dahulu.');
+        return;
+      }
+      if (needsEditPinForKasir(payload.tanggal, payload.kasir)) {
+        promptEditPin('kasir');
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveDraftCashless');
+      const banner = document.getElementById('statusBanner');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan sementara...';
+      banner.textContent = 'Mengirim data sementara QRIS & Card ke Sheet...';
+
+      const draftPayload = {
+        tanggal: payload.tanggal,
+        kasir: payload.kasir,
+        qrisUnder100: payload.qrisUnder100,
+        qrisOver100: payload.qrisOver100,
+        totalDebit: payload.totalDebit,
+        totalKredit: payload.totalKredit,
+        detail: payload.detail
+      };
+
+      try {
+        if (hasAppsScriptBridge()) {
+          const res = await new Promise((resolve, reject) => {
+            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).saveDraftCashless(draftPayload);
+          });
+          banner.textContent = (res && res.message) ? res.message : 'Simpan sementara berhasil!';
+        } else {
+          await fetch(GAS_WEB_APP_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'saveDraftCashless', payload: draftPayload })
+          });
+          banner.textContent = 'Data sementara terkirim! Memperbarui Review...';
+          await new Promise(r => setTimeout(r, 1500));
+        }
+        await refreshAllData();
+      } catch (err) {
+        banner.textContent = 'Gagal simpan sementara: ' + (err && err.message ? err.message : err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Sementara QRIS/Card';
+        applyKasirEditLockState();
+      }
+    }
+
     async function saveKasirToSheet() {
       const payload = collectPayload();
       if (!payload.tanggal) {
@@ -1867,6 +1947,7 @@
         }
 
         kasirRecords = (data && data.kasirData) ? data.kasirData : [];
+        draftCashlessRecords = (data && data.draftCashless) ? data.draftCashless : [];
         ownerRecords = (data && data.ownerData) ? data.ownerData : [];
         inputKasirSummary = (data && data.inputKasir) ? data.inputKasir : [];
         remoteCheckMap = (data && data.reviewChecks) ? data.reviewChecks : {};
