@@ -1949,6 +1949,16 @@
         kasirRecords = (data && data.kasirData) ? data.kasirData : [];
         draftCashlessRecords = (data && data.draftCashless) ? data.draftCashless : [];
         ownerRecords = (data && data.ownerData) ? data.ownerData : [];
+        const olseraCache = getOlseraMap();
+        ownerRecords.forEach(r => {
+          const tglKey = String(r.tanggal || '').slice(0, 10);
+          if (tglKey && r.labaBersihOlsera !== '' && r.labaBersihOlsera !== null && r.labaBersihOlsera !== undefined) {
+            olseraCache[tglKey] = Number(r.labaBersihOlsera) || 0;
+          } else {
+            delete olseraCache[tglKey];
+          }
+        });
+        localStorage.setItem(OLSERA_STORAGE_KEY, JSON.stringify(olseraCache));
         inputKasirSummary = (data && data.inputKasir) ? data.inputKasir : [];
         remoteCheckMap = (data && data.reviewChecks) ? data.reviewChecks : {};
         banner.textContent = 'Tersinkron dengan Google Sheets';
