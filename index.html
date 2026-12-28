@@ -1661,7 +1661,9 @@
       document.getElementById('sumTransferBri').textContent = formatRpComma(totals.transferBri);
       document.getElementById('sumCash').textContent = formatRpComma(totals.cash);
       document.getElementById('sumKelebihan').textContent = formatRpComma(totals.kelebihanLabaBersih);
-      document.getElementById('sumLabaKotor').textContent = formatRpComma(totals.totalLabaKotor);
+      document.getElementById('sumLabaKotor').textContent = formatRpComma(
+        totals.totalLabaKotor + totals.kelebihanLabaBersih
+      );
 
       const tbody = document.getElementById('summaryTableBody');
       if (!rowsInRange.length) {
